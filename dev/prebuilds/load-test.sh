@@ -19,12 +19,20 @@ case "$(uname -s)" in
   *) echo "load-test: unsupported OS $(uname -s)" >&2; exit 1 ;;
 esac
 
+# gjs's own typelib names libgjs.0.dylib bare, so dyld finds it only on the fallback path; setting
+# DYLD_LIBRARY_PATH for the test must not hide Homebrew's lib directory (/opt/homebrew, /usr/local).
+fallback=
+if [ "$(uname -s)" = Darwin ] && command -v brew >/dev/null; then
+  fallback="$(brew --prefix)/lib:$(brew --prefix gjs)/lib:$HOME/lib:/usr/lib"
+  ls "$(brew --prefix gjs)/lib"/libgjs.0.dylib
+fi
+
 python3 -I -c '
 import ctypes, os, sys
 ctypes.CDLL(sys.argv[1], mode=os.RTLD_NOW)
 print("dlopen(RTLD_NOW) ok:", sys.argv[1])
 ' "$dir/$lib"
 
-got=$(env GI_TYPELIB_PATH="$dir" "$pathvar=$dir" gjs -m "$here/load-test.js")
+got=$(env GI_TYPELIB_PATH="$dir" "$pathvar=$dir" ${fallback:+DYLD_FALLBACK_LIBRARY_PATH="$fallback"} gjs -m "$here/load-test.js")
 echo "$got"
 [ "$got" = "Priel $expected" ] || { echo "load-test: expected 'Priel $expected'" >&2; exit 1; }
