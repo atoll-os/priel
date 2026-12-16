@@ -1,0 +1,34 @@
+{
+  "name": "@atoll-os/priel-darwin-x64",
+  "version": "0.0.2",
+  "description": "darwin-x64 prebuilt libpriel and GObject-Introspection typelib for @atoll-os/priel. Installed automatically on darwin/x64 as an optionalDependency of that package and skipped everywhere else. Contains no JavaScript.",
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "prebuilds",
+    "LICENSE"
+  ],
+  "gjsify": {
+    "platforms": [
+      "darwin-x64"
+    ],
+    "prebuilds": "prebuilds"
+  },
+  "license": "LGPL-2.1-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/atoll-os/priel.git",
+    "directory": "npm/priel-darwin-x64"
+  },
+  "bugs": {
+    "url": "https://github.com/atoll-os/priel/issues"
+  },
+  "homepage": "https://github.com/atoll-os/priel#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}

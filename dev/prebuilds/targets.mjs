@@ -15,13 +15,12 @@ export const TYPELIB = 'Priel-0.typelib';
 const REPO = 'https://github.com/atoll-os/priel';
 const LICENSE = 'LGPL-2.1-or-later';
 
-// Deferred, so no entry here means no package, no job, no dependency: win32-x64 (P100 Q2) and
-// darwin-x64, because Homebrew builds no Intel bottles for new versions and a GTK closure built from
-// source is not the one the app ships (P100 § 1).
+// Windows (win32-x64) is deferred, P100 Q2: no entry here means no package, no job, no dependency.
 export const TARGETS = [
   { target: 'linux-x64', os: 'linux', cpu: 'x64', library: 'libpriel-0.so.0' },
   { target: 'linux-arm64', os: 'linux', cpu: 'arm64', library: 'libpriel-0.so.0' },
   { target: 'darwin-arm64', os: 'darwin', cpu: 'arm64', library: 'libpriel-0.0.dylib' },
+  { target: 'darwin-x64', os: 'darwin', cpu: 'x64', library: 'libpriel-0.0.dylib' },
 ];
 
 /** The version is meson.build's, nobody types it twice. */

@@ -1,6 +1,6 @@
 # @atoll-os/priel-darwin-arm64
 
-The darwin-arm64 build of [Priel](https://github.com/atoll-os/priel) 0.0.1: `libpriel-0.0.dylib` and `Priel-0.typelib`, staged in
+The darwin-arm64 build of [Priel](https://github.com/atoll-os/priel) 0.0.2: `libpriel-0.0.dylib` and `Priel-0.typelib`, staged in
 `prebuilds/darwin-arm64/`. Install `@atoll-os/priel` instead; this package is its optional
 dependency for one platform.
 
