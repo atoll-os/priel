@@ -78,6 +78,7 @@ jobs:
           # macos-15, not macos-latest: a library built on macOS 26 requires macOS 26, and the
           # floor is 15 (gjsify ADR 0074, the same runner pair as gjsify's release.yml).
           - { target: darwin-arm64, runner: macos-15 }
+          - { target: darwin-x64, runner: macos-15-intel }
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       HOMEBREW_NO_INSTALL_CLEANUP: '1'
