@@ -30,7 +30,8 @@ jobs:
     # The glibc floor of the package is measured from the built library (gjsify.glibcRequires),
     # not chosen here. fedora:45 is the image that has the GTK 4.22 floor.
     container:
-      image: fedora:45
+      # Fedora's registry: Docker Hub refused GitHub runners' pulls (2026-12-16).
+      image: quay.io/fedora/fedora:45
     strategy:
       fail-fast: false
       matrix:
