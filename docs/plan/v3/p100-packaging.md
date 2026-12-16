@@ -1,7 +1,7 @@
 # P100 — libpriel in every Lotsman payload
 
 Status: open — D1 taken (Pascal, 2026-12-10: per-platform native npm packages, yes), Q1–Q5
-answered (§ What needs Pascal): Windows is deferred, and so is darwin-x64 (Q6), so this phase builds four packages (facade + three platforms), not six.
+answered (§ What needs Pascal): Windows is deferred (Q2); darwin-x64 was deferred (Q6) and is back since 2026-12-16, so this phase builds five packages (facade + four platforms), not six.
 Step 1 (priel) built on `feat/p100-prebuilds`, 2026-12-11: generator, staging, load test and the `prebuilds` workflow; linux-x64 load-tested locally, the other legs and the macOS relocation run only on CI (prebuilds run 48741664719 green). Step 2 done 2026-12-12: npm org `atoll-os` created, the four tarballs of run 48741664719 published by hand as 0.0.1, trusted publisher `atoll-os/priel` / `prebuilds.yml` set on all four (the workflow does not publish yet). Step 3 merged in gjsify (#2820, `c8a72c78cf`), not yet released. Steps 4–5 open
 Executor: `paid-sonnet` · Needs: D1 · Unblocks: P43, P26
 
@@ -23,11 +23,11 @@ missing), under their own `AGENTS.md` and gates.
 
 | Package | Holds |
 |---|---|
-| `@atoll-os/priel` | the facade: `gjsify.platforms`, the platform packages as `optionalDependencies` (three until Q2 and Q6 are picked up), no binary |
+| `@atoll-os/priel` | the facade: `gjsify.platforms`, the platform packages as `optionalDependencies` (four until Q2 is picked up), no binary |
 | `@atoll-os/priel-linux-x64` | `prebuilds/linux-x64/{libpriel-0.so.0, Priel-0.typelib}` |
 | `@atoll-os/priel-linux-arm64` | `prebuilds/linux-arm64/…` |
 | `@atoll-os/priel-darwin-arm64` | `prebuilds/darwin-arm64/{libpriel-0.0.dylib, Priel-0.typelib}` |
-| `@atoll-os/priel-darwin-x64` | `prebuilds/darwin-x64/…` — **deferred (Q6)**, not built in this phase |
+| `@atoll-os/priel-darwin-x64` | `prebuilds/darwin-x64/{libpriel-0.0.dylib, Priel-0.typelib}`, built against the pinned Intel closure (Q6, reversed) |
 | `@atoll-os/priel-win32-x64` | `prebuilds/win32-x64/{libpriel-0.dll, Priel-0.typelib}` — **deferred (Q2)**, not built in this phase |
 
 This is ADR 0017's split verbatim — facade keeps the declaration, siblings carry the bytes
@@ -56,11 +56,12 @@ Staging goes through `stage-prebuild.mjs`, not `cp`.
   15.0. Homebrew gtk4/libadwaita is
   the same source `@gjsify/gtk-runtime-darwin-*` takes its closure from (`ci.yml:51`), which is
   what makes the two link-compatible.
-- **darwin-x64** — deferred (Q6). Homebrew builds no Intel bottles for new versions: the first run
-  compiled llvm from source into GitHub's 6 h cap (run 48675613733), and keeping the runner's index
-  did not help, because Homebrew reads its index from the API and still compiled python, cmake and
-  openssl (run 48727745812). A source-built closure is not the bottles the app ships beside it.
-  Picking it up means first deciding where gjsify's own Intel GTK closure comes from.
+- **darwin-x64** — back since 2026-12-16 (Q6 reversed). Homebrew builds no Intel bottles for new
+  versions, which is why the first Intel legs compiled from source (runs 48675613733, 48727745812).
+  gjsify solved it: `.github/scripts/brew-install-gtk.sh` pins homebrew-core to `ea4f16ce44a0c4e6c62ab24cee53f71d55a52ff1`
+  (2026-08-25, gtk4 4.22.4, libadwaita 1.9.3) and fails on any source build. Priel copies that script
+  and uses it for both macOS arches; its Intel library is built against the same pin as
+  `@gjsify/gtk-runtime-darwin-x64`, the GTK it is loaded into. Bump the pin together with gjsify's.
 - **win32-x64** — deferred (Q2); when it is picked up, see § 3.
 
 ### 2. How the typelib finds its library
@@ -170,7 +171,7 @@ No commit crosses a submodule boundary, and every publish is Pascal's step
    ends in a **real load test** (`dlopen(RTLD_NOW)` plus one `gi://Priel` import under the target's
    own runtime); gjsify's rule, and the reason a typelib without its library is worse than none
    (`gjsify/docs/prebuilds.md:45`). Commit in the submodule.
-2. **Pascal:** `gjsify onboard` for the four names (no win32, Q2; no darwin-x64, Q6), then the first publish. A new npm name needs
+2. **Pascal:** `gjsify onboard` for the names (no win32, Q2; `@atoll-os/priel-darwin-x64` is new and needs onboarding too), then the 0.0.2 publish. A new npm name needs
    onboarding before the release that ships it (`commands/onboard.ts:1-25`).
 3. **gjsify** — the closure-companion seam from § 3, with its spec, committed and released in the
    gjsify submodule. Pascal publishes.
@@ -196,10 +197,10 @@ rpm -qlp     lotsman-app-${V}-1.x86_64.rpm | grep -E '/gi/(libpriel|Priel-0)'
 ./lotsman-app-${V}-1.x86_64.AppImage --appimage-extract >/dev/null && \
   ls squashfs-root/usr/lib/lotsman-app/gi/ | grep -E 'libpriel|Priel-0'
 unzip -l Lotsman-darwin-arm64.zip | grep -E 'gtk/(lib/libpriel-0\.0\.dylib|girepository-1\.0/Priel-0\.typelib)'
-# Windows (Q2) and Intel macOS (Q6): no Priel in this phase; the zip must NOT carry it, and the
+# Windows (Q2): no Priel in this phase; the zip must NOT carry it, and the
 # app must still start
 ! unzip -l Lotsman-win32-x64.zip  | grep -E 'libpriel|Priel-0\.typelib'
-! unzip -l Lotsman-darwin-x64.zip | grep -E 'libpriel|Priel-0\.typelib'
+unzip -l Lotsman-darwin-x64.zip | grep -E 'gtk/(lib/libpriel-0\.0\.dylib|girepository-1\.0/Priel-0\.typelib)'
 
 # loaded — on the OS that runs it (ADR 0024 § A1: assembly is not host-bound, verification is)
 sudo apt install ./lotsman-app_${V}-1_amd64.deb
@@ -211,8 +212,7 @@ LOTSMAN_PRIEL_LOG=1 timeout 20 ~/Projekte/werkstatt/scripts/headless-run -- lots
 - **arm64 deb:** on the phone, over the route in `dev/device.md` — no CI leg runs arm64 Debian.
 - **macOS arm64:** on `macos-15`, `LOTSMAN_PRIEL_LOG=1 Lotsman.app/Contents/MacOS/lotsman-app`,
   same grep; headless is not available, so the run is windowed under a timeout.
-- **macOS x64:** on `macos-15-intel`, the same run; Q6 deferred Priel there, so it asserts
-  `priel: absent` and that the app starts, as the Windows row does.
+- **macOS x64:** on `macos-15-intel`, the same run and the same grep as arm64, since Q6 was reversed.
 - **Windows:** on `windows-latest`, `set LOTSMAN_PRIEL_LOG=1` then `lotsman-app.cmd`, same grep. Q2
   landed on "no Priel on Windows" for now, so this row asserts `priel: absent` **and** that the app starts
   and the composer works — the fallback is gated, not merely allowed.
@@ -228,4 +228,4 @@ LOTSMAN_PRIEL_LOG=1 timeout 20 ~/Projekte/werkstatt/scripts/headless-run -- lots
 | **Q3** | The deb's `Depends: libadwaita-1-0 (>= 1.9)` makes it uninstallable on Debian trixie and Ubuntu 24.04. Accept that floor, or build a second deb without Priel for those? | **Accept the floor**, one deb. |
 | **Q4** | Five prebuild legs on every push to Priel, or a release-only workflow triggered by a tag? | **On a tag, plus `workflow_dispatch`.** |
 | **Q5** | The publishes themselves: six new npm packages, then a gjsify release, then a Lotsman release. | **Approved**, in that order, each after its gate. |
-| **Q6** | darwin-x64: Homebrew builds no Intel bottles for new versions, so the Intel leg compiles its closure from source (runs 48675613733, 48727745812). Defer it as Windows, build from source, or wait for gjsify's own Intel decision? | **Defer it as Windows** (Pascal, 2026-12-11): no `@atoll-os/priel-darwin-x64` in this phase, the Intel zip ships without Priel under the same gated fallback, and the Intel leg leaves `ci.yml` too. |
+| **Q6** | darwin-x64: Homebrew builds no Intel bottles for new versions, so the Intel leg compiled its closure from source (runs 48675613733, 48727745812). Defer it as Windows, build from source, or wait for gjsify's own Intel decision? | **Reversed 2026-12-16** (Pascal: he tests on Intel macOS in a VM). Deferred on 2026-12-11; picked up again with gjsify's solution: homebrew-core pinned to `ea4f16ce44a0c4e6c62ab24cee53f71d55a52ff1` (gtk4 4.22.4, libadwaita 1.9.3), bottles only, one script for both arches. `@atoll-os/priel-darwin-x64` ships at 0.0.2 with the other four. |
