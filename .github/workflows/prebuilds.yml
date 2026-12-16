@@ -76,9 +76,7 @@ jobs:
       matrix:
         include:
           # macos-15, not macos-latest: a library built on macOS 26 requires macOS 26, and the
-          # floor is 15 (gjsify ADR 0074). darwin-x64 is deferred: Homebrew builds no Intel bottles
-          # for new versions, and even without `brew update` its API index made the Intel runner
-          # compile python, cmake and openssl from source (run 48727745812). See targets.mjs.
+          # floor is 15 (gjsify ADR 0074, the same runner pair as gjsify's release.yml).
           - { target: darwin-arm64, runner: macos-15 }
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
@@ -86,15 +84,11 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: '15.0'
     steps:
       - uses: actions/checkout@v4
+      # Intel is pinned to the homebrew-core commit gjsify's GTK runtime is built from, and every leg
+      # fails on a source build; the per-arch rule lives in the script.
       - name: Install build dependencies
         run: |
-          formulae=(meson ninja gtk4 libadwaita gobject-introspection pkgconf gettext gjs)
-          brew update
-          brew install --force-bottle "${formulae[@]}"
-          brew upgrade --force-bottle "${formulae[@]}"
-          closure="$(brew deps --formula --union "${formulae[@]}"; printf '%s\n' "${formulae[@]}")"
-          src="$(brew list --formula --built-from-source | grep -Fx -f <(echo "$closure") || true)"
-          if [ -n "$src" ]; then echo "::error::built from source, bottles only: $src"; exit 1; fi
+          .github/scripts/brew-install-gtk.sh meson ninja gtk4 libadwaita gobject-introspection pkgconf gettext gjs
           pkg-config --modversion gtk4 libadwaita-1
           pkg-config --atleast-version=4.22 gtk4
           pkg-config --atleast-version=1.9 libadwaita-1

@@ -41,8 +41,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Intel is deferred with the darwin-x64 prebuild: Homebrew builds no Intel bottles for
-          # new versions, so the leg compiled its closure from source (runs 48724549271, 48727682039).
           - { arch: arm64, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -51,12 +49,11 @@ jobs:
       HOMEBREW_NO_INSTALL_CLEANUP: '1'
     steps:
       - uses: actions/checkout@v4
-      # Homebrew is where @gjsify/gtk-runtime-darwin-* takes its closure from.
+      # Homebrew is where @gjsify/gtk-runtime-darwin-* takes its closure from; Intel is pinned to the
+      # same homebrew-core commit (see the script).
       - name: Install build dependencies
         run: |
-          formulae=(meson ninja gtk4 libadwaita gobject-introspection pkgconf gettext)
-          brew update
-          brew install --force-bottle "${formulae[@]}"
+          .github/scripts/brew-install-gtk.sh meson ninja gtk4 libadwaita gobject-introspection pkgconf gettext
           pkg-config --modversion gtk4 libadwaita-1
           pkg-config --atleast-version=4.22 gtk4
           pkg-config --atleast-version=1.9 libadwaita-1
