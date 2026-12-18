@@ -1,8 +1,11 @@
 # P100 — libpriel in every Lotsman payload
 
-Status: open — D1 taken (Pascal, 2026-12-10: per-platform native npm packages, yes), Q1–Q5
+Status: done 2026-12-18 — D1 taken (Pascal, 2026-12-10: per-platform native npm packages, yes), Q1–Q6
 answered (§ What needs Pascal): Windows is deferred (Q2); darwin-x64 was deferred (Q6) and is back since 2026-12-16, so this phase builds five packages (facade + four platforms), not six.
-Step 1 (priel) built on `feat/p100-prebuilds`, 2026-12-11: generator, staging, load test and the `prebuilds` workflow; linux-x64 load-tested locally, the other legs and the macOS relocation run only on CI (prebuilds run 48741664719 green). Step 2 done 2026-12-12: npm org `atoll-os` created, the four tarballs of run 48741664719 published by hand as 0.0.1, trusted publisher `atoll-os/priel` / `prebuilds.yml` set on all four (the workflow does not publish yet). Step 3 merged in gjsify (#2820, `c8a72c78cf`), not yet released. Steps 4–5 open
+Step 1 (priel) built on `feat/p100-prebuilds`, 2026-12-11: generator, staging, load test and the `prebuilds` workflow (prebuilds run 48741664719 green). Step 2 done 2026-12-12: npm org `atoll-os` created, four packages published by hand as 0.0.1, trusted publisher `atoll-os/priel` / `prebuilds.yml` set (the workflow does not publish yet). Step 3 in gjsify #2820, released in 0.64.70; the optional `gi://Priel?version=0&optional` import needed gjsify #2847 (`0.64.73-next.414`).
+Step 4 done 2026-12-18: Priel 0.0.2 on npm as five packages (darwin-x64 new, trusted publisher set), install and `gi://Priel` load test green from the registry. Lotsman ships it from v0.8.0 (JumpLink/lotsman#361, #364): deb, arm64 deb, rpm, AppImage and the Apple Silicon zip carry Priel, release.yml asserts it per payload. The Intel zip carries it since #367, from the next Lotsman release.
+Gate, loaded half, on the v0.8.0 assets: AppImage and the unpacked rpm print `lotsman: priel: present` under `headless-run`; `verify-payloads.yml` (#368, runs 50275029514, 50276954539) sees `present` on `macos-15`, `absent` on `macos-15-intel` (v0.8.0 predates #367) and `absent` on `windows-latest` with the app started. Not run: the amd64 deb install (same files as the rpm) and the arm64 deb on the phone (Pascal's device session).
+Step 5: pointer bumps in werkstatt. Open follow-ups: an optional publish step in `prebuilds.yml`; Lotsman pulls node-runtime tarballs for other OSes into its Flatpak sources (gjsify #2851).
 Executor: `paid-sonnet` · Needs: D1 · Unblocks: P43, P26
 
 **Goal.** `gi://Priel?version=0` resolves in every Lotsman artifact, not only the Flatpak. Priel
