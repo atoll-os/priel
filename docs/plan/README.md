@@ -30,8 +30,9 @@ an older README disagree on order or status, this file wins.
 
 Done and accepted on the 6T: v0 P00–P07, P09–P15, P17–P22, P32, P33; v1 P41, P42, P87, P88,
 P89; v2 P50–P56, P61–P63, P67–P86 (P75 not run, by decision). P43 is merged
-(JumpLink/lotsman#146, 2026-12-08); Priel stays optional at runtime there, so only the Flatpak
-uses it until P100.
+(JumpLink/lotsman#146, 2026-12-08); Priel stays optional at runtime there. Since P100 (done
+2026-12-18, Priel 0.0.2 on npm) Lotsman 0.8.0 ships it in every Linux payload and on macOS;
+Windows runs without it (Q2).
 
 | Open | Status | Blocked by |
 |---|---|---|
@@ -43,8 +44,7 @@ uses it until P100.
 | P23 gallery review | open | Pascal, G1 |
 | P66 the P1 review | open | 58, 60, then G1 |
 | P25 baselines R and A | open | Pascal, G2 |
-| P43 Lotsman on the composer | merged 2026-12-08, Flatpak only | P100 for the other payloads |
-| P26–P29 Curlew | open | G1 (16, 23), P100 |
+| P26–P29 Curlew | open | G1 (16, 23) |
 | P40, P90–P97 Reminder, Curlew, npm | open | P26 |
 | P30 Messaging showcase | proposal | its developer's yes, P29 |
 | P2: P101–P109 | not phased | P66 accepted |
