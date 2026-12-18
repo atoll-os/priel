@@ -1,7 +1,9 @@
 name: Prebuilds
 
-# Release-only (P100 Q4): a tag, or by hand. Nothing publishes from here in this phase; the legs
-# attach the npm tarballs as artifacts and Pascal publishes after onboarding the names.
+# Release-only (P100 Q4): a tag, or by hand. The legs attach the npm tarballs as artifacts; on a
+# tag `v*` the `publish` job then pushes the five packages to npm through Trusted Publishing
+# (OIDC, no token). A dispatch from a branch builds and stops. A NEW package name still needs one
+# hand publish before its Trusted Publisher entry can be set.
 on:
   push:
     tags: ['v*']
@@ -125,3 +127,50 @@ jobs:
           name: priel-facade
           path: npm/priel/*.tgz
           if-no-files-found: error
+
+  # Platform packages first, the facade last, so an aborted run leaves a resolvable tree. The
+  # OIDC token (`id-token: write`) is the whole credential and also what makes `--provenance`
+  # work. A rerun is a no-op: a name@version already on npm is skipped.
+  publish:
+    name: Publish to npm
+    needs: [linux, macos, facade]
+    if: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # No `registry-url`: it writes a placeholder NODE_AUTH_TOKEN, which skips OIDC.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Use an npm that can do Trusted Publishing
+        run: npm install -g npm@^11.5.1 && npm --version
+      - uses: actions/download-artifact@v4
+        with:
+          path: tarballs
+          pattern: priel-*
+      - name: Every tarball carries the tag's version
+        run: |
+          set -eu
+          want="${GITHUB_REF_NAME#v}"
+          for a in priel-linux-x64 priel-linux-arm64 priel-darwin-arm64 priel-darwin-x64 priel-facade; do
+            set -- tarballs/$a/*.tgz
+            [ $# -eq 1 ] && [ -f "$1" ] || { echo "::error::expected one tarball in $a"; exit 1; }
+            v=$(tar -xOzf "$1" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+            [ "$v" = "$want" ] || { echo "::error::$1 is $v, the tag is $GITHUB_REF_NAME"; exit 1; }
+          done
+      - name: Publish (four platforms, then the facade)
+        run: |
+          set -eu
+          for a in priel-linux-x64 priel-linux-arm64 priel-darwin-arm64 priel-darwin-x64 priel-facade; do
+            tgz=$(ls tarballs/$a/*.tgz)
+            pkg=$(tar -xOzf "$tgz" package/package.json)
+            name=$(printf '%s' "$pkg" | node -p "JSON.parse(require('fs').readFileSync(0)).name")
+            version=$(printf '%s' "$pkg" | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm, skipping"
+            else
+              npm publish "./$tgz" --access public --provenance
+            fi
+          done
