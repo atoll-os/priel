@@ -313,6 +313,109 @@ test_m13_unmap (void)
   fixture_done (&f);
 }
 
+/* A long list hands a row to another item when it jumps far, as it does from an index strip, and the
+ * factory then sets that item's target. A jump during the exit must not redirect the commit. */
+static void
+on_delete (GSimpleAction *a G_GNUC_UNUSED, GVariant *target, gpointer data)
+{
+  g_string_append_printf (data, "%s;", g_variant_get_string (target, NULL));
+}
+
+static void
+list_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED, GtkListItem *item, gpointer data G_GNUC_UNUSED)
+{
+  PrielSwipeAction *action = g_object_new (PRIEL_TYPE_SWIPE_ACTION, "title", "Delete", "action-name", "list.delete",
+                                           "dismisses", TRUE, NULL);
+  GtkWidget        *label = gtk_label_new (NULL);
+
+  gtk_widget_set_size_request (label, -1, 60);
+  gtk_list_item_set_child (item, g_object_new (PRIEL_TYPE_SWIPE_BIN, "child", label, "end-action", action, NULL));
+  g_object_unref (action);
+}
+
+static void
+list_bind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED, GtkListItem *item, gpointer data G_GNUC_UNUSED)
+{
+  PrielSwipeBin *bin = PRIEL_SWIPE_BIN (gtk_list_item_get_child (item));
+  const char    *id = gtk_string_object_get_string (gtk_list_item_get_item (item));
+
+  gtk_label_set_text (GTK_LABEL (priel_swipe_bin_get_child (bin)), id);
+  priel_swipe_action_set_action_target (priel_swipe_bin_get_end_action (bin), "s", id);
+}
+
+static PrielSwipeBin *
+find_bin (GtkWidget *widget, const char *id)
+{
+  if (PRIEL_IS_SWIPE_BIN (widget)) {
+    GVariant *target = priel_swipe_action_get_action_target_value (priel_swipe_bin_get_end_action (PRIEL_SWIPE_BIN (widget)));
+
+    return target && g_str_equal (g_variant_get_string (target, NULL), id) ? PRIEL_SWIPE_BIN (widget) : NULL;
+  }
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    PrielSwipeBin *found = find_bin (child, id);
+
+    if (found)
+      return found;
+  }
+  return NULL;
+}
+
+static void
+test_commit_survives_a_rebind (void)
+{
+  GtkStringList      *model = gtk_string_list_new (NULL);
+  GtkListItemFactory *factory = gtk_signal_list_item_factory_new ();
+  GSimpleActionGroup *group = g_simple_action_group_new ();
+  GSimpleAction      *remove = g_simple_action_new ("delete", G_VARIANT_TYPE_STRING);
+  GString            *deleted = g_string_new (NULL);
+  GtkWidget          *window = gtk_window_new ();
+  GtkWidget          *scroller = gtk_scrolled_window_new ();
+  GtkWidget          *view;
+  PrielSwipeBin      *bin = NULL;
+  PrielSwipeMotion    motion;
+
+  g_object_set (gtk_settings_get_default (), "gtk-enable-animations", TRUE,
+                "gtk-interface-reduced-motion", GTK_REDUCED_MOTION_NO_PREFERENCE, NULL);
+  g_signal_connect (factory, "setup", G_CALLBACK (list_setup_cb), NULL);
+  g_signal_connect (factory, "bind", G_CALLBACK (list_bind_cb), NULL);
+  g_signal_connect (remove, "activate", G_CALLBACK (on_delete), deleted);
+  g_action_map_add_action (G_ACTION_MAP (group), G_ACTION (remove));
+  gtk_widget_insert_action_group (window, "list", G_ACTION_GROUP (group));
+  for (int i = 0; i < 1000; i++)
+    gtk_string_list_take (model, g_strdup_printf ("%d", i));
+  view = gtk_list_view_new (GTK_SELECTION_MODEL (gtk_no_selection_new (G_LIST_MODEL (g_object_ref (model)))), factory);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), view);
+  gtk_window_set_default_size (GTK_WINDOW (window), 360, 300);
+  gtk_window_set_child (GTK_WINDOW (window), scroller);
+  gtk_window_present (GTK_WINDOW (window));
+  for (int i = 0; i < 200 && !((bin = find_bin (scroller, "1")) && gtk_widget_get_width (GTK_WIDGET (bin)) > 0); i++)
+    spin (10);
+  spin (200);
+
+  g_assert_nonnull (bin);
+  priel_swipe_bin_hold (bin, PRIEL_SWIPE_SIDE_END, 250, FALSE, 0);
+  priel_swipe_bin_release (bin, 0);
+  g_assert_cmpint (priel_swipe_bin_get_phase (bin), ==, PRIEL_SWIPE_PHASE_EXIT);
+  g_object_add_weak_pointer (G_OBJECT (bin), (gpointer *) &bin);
+  gtk_list_view_scroll_to (GTK_LIST_VIEW (view), 900, GTK_LIST_SCROLL_NONE, NULL);
+  /* The case itself: the row runs on, for another item now. */
+  g_assert_nonnull (bin);
+  priel_swipe_bin_get_motion (bin, &motion);
+  g_assert_true (motion.running);
+  g_assert_null (find_bin (scroller, "1"));
+
+  for (int i = 0; i < 400 && priel_swipe_bin_get_phase (bin) != PRIEL_SWIPE_PHASE_REST; i++)
+    spin (10);
+  g_assert_cmpstr (deleted->str, ==, "1;");
+  g_object_remove_weak_pointer (G_OBJECT (bin), (gpointer *) &bin);
+
+  gtk_window_destroy (GTK_WINDOW (window));
+  g_string_free (deleted, TRUE);
+  g_object_unref (remove);
+  g_object_unref (group);
+  g_object_unref (model);
+}
+
 static void
 test_m14_openable (void)
 {
@@ -401,6 +504,7 @@ main (int   argc,
   g_test_add_func ("/swipe-bin-motion/m8-height", test_m8_height);
   g_test_add_func ("/swipe-bin-motion/m12-cancel", test_m12_cancel);
   g_test_add_func ("/swipe-bin-motion/m13-unmap", test_m13_unmap);
+  g_test_add_func ("/swipe-bin-motion/commit-survives-a-rebind", test_commit_survives_a_rebind);
   g_test_add_func ("/swipe-bin-motion/m14-openable", test_m14_openable);
   g_test_add_func ("/swipe-bin-motion/m15-no-gesture", test_m15_no_gesture);
   g_test_add_func ("/swipe-bin-motion/animations-off-jump", test_off_jumps);

@@ -35,7 +35,13 @@
  * An action that removes the item should set [property@Priel.SwipeAction:dismisses]. The row then
  * closes before the action runs, and the app shows its Undo toast in the handler.
  *
- * The start side does not open while the bin sits on a page that a back swipe would pop.
+ * On a page that a back swipe would pop, a touch that starts within 32 px of the leading edge of
+ * the [class@Adw.NavigationView] goes back and does not open the start side.
+ *
+ * In a list view, tell the action its item through [property@Priel.SwipeAction:action-target] and
+ * set it when the factory binds the row. The bin keeps the target of a committed swipe, so the
+ * action reaches the item that was swiped even when the list reuses the row before it has settled.
+ * An action that asks the row for its item instead can find another one there.
  *
  * # CSS nodes
  *
@@ -189,8 +195,13 @@ struct _PrielSwipeBin
   GtkWidget *strip_image;
 
   PrielSwipeAction *actions[N_SIDES];
-  PrielSwipeAction *commit_action;
   GMenu            *menu;
+
+  /* What a committed swipe will run, taken at the release: a list may hand the row to another item,
+   * and its factory set that item's target, before the row has settled. */
+  char     *commit_title;
+  char     *commit_name;
+  GVariant *commit_target;
 
   GtkGesture         *probe_drag;
   GtkEventController *probe_scroll;
@@ -327,11 +338,9 @@ strip_mnemonic (const char *title)
 }
 
 static void
-announce (PrielSwipeBin    *self,
-          PrielSwipeAction *action)
+announce (PrielSwipeBin *self,
+          const char    *title)
 {
-  const char *title = priel_swipe_action_get_title (action);
-
   if (!title || !*title)
     return;
 
@@ -411,13 +420,6 @@ in_show_strip (PrielSwipeBin *self,
          in_split.y >= area.y && in_split.y < area.y + area.height;
 }
 
-static gboolean
-side_openable (PrielSwipeBin *self,
-               Side           side)
-{
-  return side_ready (self, side);
-}
-
 /* ---- strip ---- */
 
 static void
@@ -487,7 +489,7 @@ static void
 update_swipe_actions (PrielSwipeBin *self)
 {
   for (int i = 0; i < N_SIDES; i++)
-    gtk_widget_action_set_enabled (GTK_WIDGET (self), swipe_action_names[i], side_openable (self, i));
+    gtk_widget_action_set_enabled (GTK_WIDGET (self), swipe_action_names[i], side_ready (self, i));
 }
 
 static void
@@ -548,30 +550,27 @@ rest (PrielSwipeBin *self)
 }
 
 static void
-activate (PrielSwipeBin    *self,
-          PrielSwipeAction *action)
+clear_commit (PrielSwipeBin *self)
 {
-  const char *name = priel_swipe_action_get_action_name (action);
-
-  if (name)
-    gtk_widget_activate_action_variant (GTK_WIDGET (self), name, priel_swipe_action_get_action_target_value (action));
+  g_clear_pointer (&self->commit_title, g_free);
+  g_clear_pointer (&self->commit_name, g_free);
+  g_clear_pointer (&self->commit_target, g_variant_unref);
 }
 
 /* M6 and M9. Everything the handler may destroy has been let go of before it runs. */
 static void
 finish_commit (PrielSwipeBin *self)
 {
-  PrielSwipeAction *action = self->commit_action;
+  g_autofree char *title = g_steal_pointer (&self->commit_title);
+  g_autofree char *name = g_steal_pointer (&self->commit_name);
+  g_autoptr (GVariant) target = g_steal_pointer (&self->commit_target);
 
-  self->commit_action = NULL;
   g_object_ref (self);
 
   rest (self);
-  if (action) {
-    announce (self, action);
-    activate (self, action);
-    g_object_unref (action);
-  }
+  announce (self, title);
+  if (name)
+    gtk_widget_activate_action_variant (GTK_WIDGET (self), name, target);
   g_object_unref (self);
 }
 
@@ -795,8 +794,12 @@ release (PrielSwipeBin *self,
 
   set_armed (self, TRUE);
   fire_haptic (self, EBB_HAPTIC_COMMIT);
-  g_clear_object (&self->commit_action);
-  self->commit_action = g_object_ref (action);
+  clear_commit (self);
+  self->commit_title = g_strdup (priel_swipe_action_get_title (action));
+  self->commit_name = g_strdup (priel_swipe_action_get_action_name (action));
+  self->commit_target = priel_swipe_action_get_action_target_value (action);
+  if (self->commit_target)
+    g_variant_ref (self->commit_target);
 
   if (priel_swipe_action_get_dismisses (action)) {
     self->phase = PRIEL_SWIPE_PHASE_EXIT;
@@ -907,8 +910,8 @@ prepare_directions (PrielSwipeBin *self,
 
   switch (self->phase) {
   case PRIEL_SWIPE_PHASE_REST:
-    start = side_openable (self, SIDE_START) && !in_back_strip (self, x, y) && !in_show_strip (self, SIDE_START, x, y);
-    end = side_openable (self, SIDE_END) && !in_show_strip (self, SIDE_END, x, y);
+    start = side_ready (self, SIDE_START) && !in_back_strip (self, x, y) && !in_show_strip (self, SIDE_START, x, y);
+    end = side_ready (self, SIDE_END) && !in_show_strip (self, SIDE_END, x, y);
     break;
   case PRIEL_SWIPE_PHASE_CANCEL:
     start = end = TRUE;
@@ -959,8 +962,9 @@ swipe_action_cb (GtkWidget          *widget,
   PrielSwipeBin    *self = PRIEL_SWIPE_BIN (widget);
   PrielSwipeAction *action = self->actions[g_str_equal (action_name, "swipe.end") ? SIDE_END : SIDE_START];
 
-  if (action)
-    activate (self, action);
+  if (action && priel_swipe_action_get_action_name (action))
+    gtk_widget_activate_action_variant (widget, priel_swipe_action_get_action_name (action),
+                                        priel_swipe_action_get_action_target_value (action));
 }
 
 static void
@@ -1147,7 +1151,7 @@ dispose (GObject *object)
       g_signal_handlers_disconnect_by_func (self->actions[i], action_notify_cb, self);
     g_clear_object (&self->actions[i]);
   }
-  g_clear_object (&self->commit_action);
+  clear_commit (self);
   self->child = NULL;
   g_clear_pointer (&self->strip, gtk_widget_unparent);
   g_clear_pointer (&self->content, gtk_widget_unparent);
@@ -1601,7 +1605,7 @@ priel_swipe_bin_get_openable (PrielSwipeBin *self,
 
   if (side == PRIEL_SWIPE_SIDE_NONE)
     return FALSE;
-  return side_openable (self, side_of (side));
+  return side_ready (self, side_of (side));
 }
 
 void

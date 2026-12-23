@@ -339,6 +339,11 @@ Reasons, by row:
 - **M9, rest before the action.** A `GtkListView` recycles the row for another item inside the
   handler, and that item must find a bin at rest. No frame lies between the two steps. An app that
   keeps the item gets its row back at full height at once, which tells its author to remove it.
+- **M6 and M9, the item that was swiped.** The bin takes the action's title, name and target at the
+  release. A list that jumps far while the row settles, from an index strip for one, hands the row
+  to another item and the factory sets that item's target; the commit still runs with the first
+  one. An action without a target that asks the row for its item is outside the bin's reach, so a
+  row in a list view sets the target.
 - **M9 in a boxed list.** The row keeps what belongs to the row: the 1 px separator, and in
   `.boxed-list-separate` the 12 px margin. They go when the item goes, without animation. The bin
   cannot reach them, and a rule that could would have to know the app's model.

@@ -307,7 +307,8 @@ Reasons:
 
 - The two actions are the two paths the widget has. One springs back and changes the row in place,
   one lets the row leave. A demo with two dismissing actions would never show the first.
-- The start side is the one a back swipe can take away (rule 1). It carries the action that costs
+- The start side is the one that shares its direction with the back swipe (decision 0001, rule 2
+  leaves navigation a strip at the leading edge). It carries the action that costs
   nothing when a gesture is read wrong: a read flag flips back with the same swipe. The message
   that disappears sits on the side that is never in dispute.
 - Delete is destructive in the HIG's sense and gets the destructive role and an Undo toast. Marking
@@ -864,8 +865,8 @@ From the revision of 2026-11-26:
 - *Measured* while mocking: the Undo toast, "‘Your bike is ready’ deleted" with its button, is
   ellipsized at 360 px. It is libadwaita's wording and libadwaita's toast, and it was so in the
   first version. Left as it is, and named here so the device review does not find it as news.
-- The detail page shows no swipe row, so rule 1's closed start side is still not visible in the
-  demo. P16 reviews it in the P07 prototype, as planned.
+- The detail page shows no swipe row. Rule 2 shows on Contacts and Messages, which the home page
+  pushes: their rows open the start side everywhere but in the leading 32 px.
 
 ## Decisions for sign-off
 
