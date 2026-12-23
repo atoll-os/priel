@@ -165,12 +165,11 @@ static double
 travel_inverse (PrielRefreshView *self,
                 double            gap)
 {
-  double c = self->preset.rubber_band_c;
   double d = band_extent (self);
 
   if (d <= 0 || gap <= 0 || gap >= d)
     return 0;
-  return gap * d / (c * (d - gap));
+  return ebb_rubber_band_inverse (gap, 1 / d) / self->preset.rubber_band_c;
 }
 
 double
