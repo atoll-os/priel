@@ -7,12 +7,6 @@
 .message-list > row .message { padding: 8px 12px; border-spacing: 12px; }
 
 .clock-digits { font-size: 300%; font-weight: 300; }
-.clock-picker { font-size: 300%; font-weight: 300; }
-.clock-picker text { min-width: 40px; }
-.clock-picker button { min-height: 48px; min-width: 72px; }
-.clock-picker-small { font-size: 200%; font-weight: 300; }
-.clock-picker-small button { min-height: 40px; min-width: 56px; }
-.clock-picker-colon { font-size: 300%; font-weight: 300; }
 .chat-list { background: none; }
 label.bubble { padding: 8px 12px; border-radius: 18px; }
 label.bubble.incoming { background-color: var(--card-bg-color); color: var(--card-fg-color); }
