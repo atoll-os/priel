@@ -1,6 +1,6 @@
 # @atoll-os/priel-linux-x64
 
-The linux-x64 build of [Priel](https://github.com/atoll-os/priel) 0.0.3: `libpriel-0.so.0` and `Priel-0.typelib`, staged in
+The linux-x64 build of [Priel](https://github.com/atoll-os/priel) 0.0.4: `libpriel-0.so.0` and `Priel-0.typelib`, staged in
 `prebuilds/linux-x64/`. Install `@atoll-os/priel` instead; this package is its optional
 dependency for one platform.
 
