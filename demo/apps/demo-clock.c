@@ -74,7 +74,7 @@ struct _DemoClock
   AdwToast  *undo_toast;
   guint      next_id;
   GtkWidget *alarm_box;
-  GtkWidget *hour_spin, *minute_spin, *label_row;
+  GtkWidget *alarm_picker, *label_row;
 
   GArray *cities;
   guint   world_timeout;
@@ -83,7 +83,7 @@ struct _DemoClock
   gint64     timer_total, timer_left, timer_deadline;
   double     timer_fraction;
   GtkWidget *timer_ring, *timer_stack, *timer_digits, *timer_start, *timer_reset;
-  GtkWidget *timer_spins[3];
+  GtkWidget *timer_picker;
 
   RunState   sw_state;
   gint64     sw_acc, sw_start, sw_last_lap;
@@ -397,38 +397,6 @@ undo_cb (GSimpleAction *action G_GNUC_UNUSED,
 
 /* ---- the sheet that adds an alarm ---- */
 
-static gboolean
-spin_output_cb (GtkSpinButton *spin,
-                gpointer data  G_GNUC_UNUSED)
-{
-  g_autofree char *text = g_strdup_printf ("%02d", gtk_spin_button_get_value_as_int (spin));
-
-  gtk_editable_set_text (GTK_EDITABLE (spin), text);
-
-  return TRUE;
-}
-
-/* The picker is two columns of big digits with a button above and below: each is a target for a
- * thumb, and a scroll or a drag over the digits turns them. */
-static GtkWidget *
-picker_spin_new (int max,
-                 int value)
-{
-  GtkWidget *spin = gtk_spin_button_new_with_range (0, max, 1);
-
-  gtk_orientable_set_orientation (GTK_ORIENTABLE (spin), GTK_ORIENTATION_VERTICAL);
-  gtk_spin_button_set_wrap (GTK_SPIN_BUTTON (spin), TRUE);
-  gtk_spin_button_set_value (GTK_SPIN_BUTTON (spin), value);
-  gtk_editable_set_alignment (GTK_EDITABLE (spin), 0.5);
-  gtk_editable_set_max_width_chars (GTK_EDITABLE (spin), 2);
-  gtk_editable_set_width_chars (GTK_EDITABLE (spin), 2);
-  gtk_widget_add_css_class (spin, "clock-picker");
-  gtk_widget_add_css_class (spin, "numeric");
-  g_signal_connect (spin, "output", G_CALLBACK (spin_output_cb), NULL);
-
-  return spin;
-}
-
 static void
 add_cb (GSimpleAction *action G_GNUC_UNUSED,
         GVariant *parameter   G_GNUC_UNUSED,
@@ -437,8 +405,7 @@ add_cb (GSimpleAction *action G_GNUC_UNUSED,
   DemoClock *self = data;
   g_autoptr (GDateTime) now = g_date_time_new_now_local ();
 
-  gtk_spin_button_set_value (GTK_SPIN_BUTTON (self->hour_spin), (g_date_time_get_hour (now) + 1) % 24);
-  gtk_spin_button_set_value (GTK_SPIN_BUTTON (self->minute_spin), 0);
+  priel_time_picker_set_seconds (PRIEL_TIME_PICKER (self->alarm_picker), (g_date_time_get_hour (now) + 1) % 24 * 3600);
   gtk_editable_set_text (GTK_EDITABLE (self->label_row), "");
   adw_bottom_sheet_set_open (self->sheet, TRUE);
 }
@@ -450,9 +417,8 @@ add_confirm_cb (GSimpleAction *action G_GNUC_UNUSED,
 {
   DemoClock       *self = data;
   const char      *label = gtk_editable_get_text (GTK_EDITABLE (self->label_row));
-  Alarm           *alarm = alarm_new (self, gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (self->hour_spin)),
-                                      gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (self->minute_spin)), TRUE,
-                                      *label ? label : _ ("Alarm"));
+  int              seconds = priel_time_picker_get_seconds (PRIEL_TIME_PICKER (self->alarm_picker));
+  Alarm           *alarm = alarm_new (self, seconds / 3600, seconds / 60 % 60, TRUE, *label ? label : _ ("Alarm"));
   guint            position = sorted_position (self, alarm);
   g_autofree char *text = alarm_in_text (alarm->hour, alarm->minute);
 
@@ -465,10 +431,10 @@ add_confirm_cb (GSimpleAction *action G_GNUC_UNUSED,
 static GtkWidget *
 sheet_new (DemoClock *self)
 {
-  GtkWidget *box, *title, *pickers, *colon, *button, *scroller;
+  GtkWidget *box, *title, *button, *scroller;
 
   box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 18);
-  gtk_widget_set_margin_top (box, 6);
+  gtk_widget_set_margin_top (box, 24);
   gtk_widget_set_margin_bottom (box, 24);
   gtk_widget_set_margin_start (box, 18);
   gtk_widget_set_margin_end (box, 18);
@@ -477,17 +443,9 @@ sheet_new (DemoClock *self)
   gtk_widget_add_css_class (title, "title-2");
   gtk_box_append (GTK_BOX (box), title);
 
-  self->hour_spin = picker_spin_new (23, 7);
-  self->minute_spin = picker_spin_new (59, 0);
-  colon = gtk_label_new (":");
-  gtk_widget_add_css_class (colon, "clock-picker-colon");
-  gtk_widget_add_css_class (colon, "numeric");
-  pickers = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 12);
-  gtk_widget_set_halign (pickers, GTK_ALIGN_CENTER);
-  gtk_box_append (GTK_BOX (pickers), self->hour_spin);
-  gtk_box_append (GTK_BOX (pickers), colon);
-  gtk_box_append (GTK_BOX (pickers), self->minute_spin);
-  gtk_box_append (GTK_BOX (box), pickers);
+  self->alarm_picker = priel_time_picker_new ();
+  priel_time_picker_set_seconds (PRIEL_TIME_PICKER (self->alarm_picker), 7 * 3600);
+  gtk_box_append (GTK_BOX (box), self->alarm_picker);
 
   {
     GtkWidget *list = gtk_list_box_new ();
@@ -688,10 +646,7 @@ timer_start_cb (DemoClock *self)
     return;
   }
   if (self->timer_state == RUN_IDLE) {
-    self->timer_total = (gint64) (gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (self->timer_spins[0])) * 3600 +
-                                  gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (self->timer_spins[1])) * 60 +
-                                  gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (self->timer_spins[2]))) *
-                        G_TIME_SPAN_SECOND;
+    self->timer_total = priel_time_picker_get_seconds (PRIEL_TIME_PICKER (self->timer_picker)) * G_TIME_SPAN_SECOND;
     if (self->timer_total == 0) {
       toast (self, _ ("Set a time first"));
       return;
@@ -733,9 +688,7 @@ pill_button (const char *label,
 static GtkWidget *
 timer_page_new (DemoClock *self)
 {
-  GtkWidget       *box, *overlay, *spins, *buttons;
-  int              initial[3] = { 0, 5, 0 };
-  static const int max[3] = { 23, 59, 59 };
+  GtkWidget *box, *overlay, *buttons;
 
   self->timer_fraction = 1;
   self->timer_ring = ring_new (&self->timer_fraction);
@@ -744,24 +697,22 @@ timer_page_new (DemoClock *self)
   gtk_widget_set_halign (self->timer_stack, GTK_ALIGN_CENTER);
   gtk_widget_set_valign (self->timer_stack, GTK_ALIGN_CENTER);
 
-  spins = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 4);
-  for (int i = 0; i < 3; i++) {
-    self->timer_spins[i] = picker_spin_new (max[i], initial[i]);
-    gtk_widget_add_css_class (self->timer_spins[i], "clock-picker-small");
-    if (i)
-      gtk_box_append (GTK_BOX (spins), gtk_label_new (":"));
-    gtk_box_append (GTK_BOX (spins), self->timer_spins[i]);
-  }
-  gtk_stack_add_named (GTK_STACK (self->timer_stack), spins, "set");
+  self->timer_picker = priel_time_picker_new ();
+  priel_time_picker_set_mode (PRIEL_TIME_PICKER (self->timer_picker), PRIEL_TIME_PICKER_MODE_DURATION);
+  priel_time_picker_set_show_seconds (PRIEL_TIME_PICKER (self->timer_picker), TRUE);
+  priel_time_picker_set_seconds (PRIEL_TIME_PICKER (self->timer_picker), 5 * 60);
+  gtk_stack_add_named (GTK_STACK (self->timer_stack), self->timer_picker, "set");
   self->timer_digits = gtk_label_new ("05:00");
   gtk_widget_add_css_class (self->timer_digits, "clock-digits");
   gtk_widget_add_css_class (self->timer_digits, "numeric");
-  gtk_stack_add_named (GTK_STACK (self->timer_stack), self->timer_digits, "run");
+  gtk_widget_set_halign (self->timer_digits, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign (self->timer_digits, GTK_ALIGN_CENTER);
 
   overlay = gtk_overlay_new ();
   gtk_widget_set_halign (overlay, GTK_ALIGN_CENTER);
   gtk_overlay_set_child (GTK_OVERLAY (overlay), self->timer_ring);
-  gtk_overlay_add_overlay (GTK_OVERLAY (overlay), self->timer_stack);
+  gtk_overlay_add_overlay (GTK_OVERLAY (overlay), self->timer_digits);
+  gtk_stack_add_named (GTK_STACK (self->timer_stack), overlay, "run");
 
   self->timer_reset = pill_button (_ ("Reset"), NULL);
   gtk_widget_set_visible (self->timer_reset, FALSE);
@@ -776,7 +727,9 @@ timer_page_new (DemoClock *self)
   box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 24);
   gtk_widget_set_margin_top (box, 24);
   gtk_widget_set_margin_bottom (box, 24);
-  gtk_box_append (GTK_BOX (box), overlay);
+  gtk_widget_set_margin_start (box, 12);
+  gtk_widget_set_margin_end (box, 12);
+  gtk_box_append (GTK_BOX (box), self->timer_stack);
   gtk_box_append (GTK_BOX (box), buttons);
 
   return g_object_ref_sink (box);
