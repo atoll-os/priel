@@ -20,6 +20,7 @@
 
 #define K_SHIFT "0xffe1"
 #define K_CTRL "0xffe3"
+#define K_UP "0xff52"
 #define K_DOWN "0xff54"
 #define K_SPACE "0x20"
 #define K_A "0x61"
@@ -165,6 +166,138 @@ test_keyboard_path (gconstpointer data)
   priel_test_inject_spin (50);
 }
 
+static GtkWidget *
+nth (Fixture *f,
+     guint    i)
+{
+  GtkWidget *row = gtk_widget_get_first_child (f->list);
+
+  while (i-- > 0)
+    row = gtk_widget_get_next_sibling (row);
+  return row;
+}
+
+static gboolean
+selected (Fixture *f,
+          guint    i)
+{
+  return (gtk_widget_get_state_flags (nth (f, i)) & GTK_STATE_FLAG_SELECTED) != 0;
+}
+
+static void
+focus (GtkWidget *widget)
+{
+  g_assert_true (gtk_widget_grab_focus (widget));
+  priel_test_inject_spin (100);
+}
+
+static void
+fixture_done (Fixture *f)
+{
+  g_object_unref (f->gesture);
+  gtk_window_destroy (GTK_WINDOW (f->window));
+  priel_test_inject_spin (50);
+}
+
+/* In the mode a movement key moves the focus and changes nothing, and with Shift it only adds. */
+static void
+test_moving (gconstpointer data)
+{
+  Fixture f;
+
+  fixture_init (&f, GPOINTER_TO_INT (data));
+  focus (nth (&f, 0));
+  key (K_CTRL "+" K_SPACE);
+  key (K_DOWN);
+  g_assert_cmpuint (n (&f), ==, 1);
+  g_assert_true (selected (&f, 0));
+  key (K_DOWN);
+  key (K_SPACE);
+  g_assert_cmpuint (n (&f), ==, 2);
+  key (K_DOWN);
+  key (K_DOWN);
+  key (K_SPACE);
+  key (K_SHIFT "+" K_DOWN);
+  g_assert_cmpuint (n (&f), ==, 4);
+  g_assert_true (selected (&f, 0) && selected (&f, 2) && selected (&f, 4) && selected (&f, 5));
+  fixture_done (&f);
+}
+
+/* The Select button opens the mode with nothing selected: Shift starts at the focused row. */
+static void
+test_no_anchor (gconstpointer data)
+{
+  Fixture f;
+
+  fixture_init (&f, GPOINTER_TO_INT (data));
+  focus (nth (&f, 1));
+  priel_selection_gesture_set_active (f.gesture, TRUE);
+  key (K_SHIFT "+" K_DOWN);
+  g_assert_cmpuint (n (&f), ==, 2);
+  g_assert_true (selected (&f, 1) && selected (&f, 2));
+  fixture_done (&f);
+}
+
+/* A range starts at the row toggled last, wherever the range before it ended. */
+static void
+test_new_anchor (gconstpointer data)
+{
+  Fixture f;
+
+  fixture_init (&f, GPOINTER_TO_INT (data));
+  focus (nth (&f, 2));
+  key (K_SHIFT "+" K_DOWN);
+  key (K_SHIFT "+" K_DOWN);
+  g_assert_cmpuint (n (&f), ==, 3);
+  key (K_CTRL "+" K_SHIFT "+" K_A);
+  g_assert_cmpuint (n (&f), ==, 0);
+  key (K_DOWN);
+  key (K_SPACE);
+  g_assert_true (selected (&f, 5));
+  key (K_SHIFT "+" K_UP);
+  g_assert_cmpuint (n (&f), ==, 2);
+  g_assert_true (selected (&f, 4) && selected (&f, 5));
+  fixture_done (&f);
+}
+
+static void
+count_click (guint *clicks)
+{
+  (*clicks)++;
+}
+
+/* Outside the mode a button and an entry inside a row keep their keys. */
+static void
+test_controls (gconstpointer data)
+{
+  Fixture    f;
+  GtkWidget *button = gtk_button_new_with_label ("Play");
+  GtkWidget *entry = gtk_entry_new ();
+  guint      clicks = 0;
+  int        start, end;
+
+  fixture_init (&f, GPOINTER_TO_INT (data));
+  gtk_grid_attach (GTK_GRID (gtk_widget_get_first_child (nth (&f, 1))), button, 2, 0, 1, 1);
+  gtk_grid_attach (GTK_GRID (gtk_widget_get_first_child (nth (&f, 2))), entry, 2, 0, 1, 1);
+  g_signal_connect_swapped (button, "clicked", G_CALLBACK (count_click), &clicks);
+  priel_test_inject_spin (200);
+
+  focus (button);
+  key (K_SPACE);
+  g_assert_cmpuint (clicks, ==, 1);
+  g_assert_false (active (&f));
+
+  focus (entry);
+  key (K_A);
+  key (K_SPACE);
+  g_assert_cmpstr (gtk_editable_get_text (GTK_EDITABLE (entry)), ==, "a ");
+  key (K_CTRL "+" K_A);
+  g_assert_false (active (&f));
+  g_assert_true (gtk_editable_get_selection_bounds (GTK_EDITABLE (entry), &start, &end));
+  g_assert_cmpint (end - start, ==, 2);
+  fixture_done (&f);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -174,5 +307,13 @@ main (int   argc,
   adw_init ();
   g_test_add_data_func ("/a11y-selection-keys/box", GINT_TO_POINTER (0), test_keyboard_path);
   g_test_add_data_func ("/a11y-selection-keys/view", GINT_TO_POINTER (1), test_keyboard_path);
+  g_test_add_data_func ("/a11y-selection-keys/moving/box", GINT_TO_POINTER (0), test_moving);
+  g_test_add_data_func ("/a11y-selection-keys/moving/view", GINT_TO_POINTER (1), test_moving);
+  g_test_add_data_func ("/a11y-selection-keys/no-anchor/box", GINT_TO_POINTER (0), test_no_anchor);
+  g_test_add_data_func ("/a11y-selection-keys/no-anchor/view", GINT_TO_POINTER (1), test_no_anchor);
+  g_test_add_data_func ("/a11y-selection-keys/new-anchor/box", GINT_TO_POINTER (0), test_new_anchor);
+  g_test_add_data_func ("/a11y-selection-keys/new-anchor/view", GINT_TO_POINTER (1), test_new_anchor);
+  g_test_add_data_func ("/a11y-selection-keys/controls/box", GINT_TO_POINTER (0), test_controls);
+  g_test_add_data_func ("/a11y-selection-keys/controls/view", GINT_TO_POINTER (1), test_controls);
   return g_test_run ();
 }
