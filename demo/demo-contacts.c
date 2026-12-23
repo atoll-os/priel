@@ -432,18 +432,24 @@ row_kind (GtkWidget *row)
 }
 
 static void
+call_contact (DemoContacts *self,
+              DemoContact  *contact)
+{
+  g_autofree char *text = g_strdup_printf (_ ("Calling %s…"), demo_contact_get_name (contact));
+
+  self->n_calls++;
+  toast (self, text);
+}
+
+static void
 call_cb (GSimpleAction *action G_GNUC_UNUSED,
          GVariant *parameter   G_GNUC_UNUSED,
          gpointer              row)
 {
   DemoContact *contact = row_contact (row);
 
-  if (contact) {
-    g_autofree char *text = g_strdup_printf (_ ("Calling %s…"), demo_contact_get_name (contact));
-
-    row_page (row)->n_calls++;
-    toast (row_page (row), text);
-  }
+  if (contact)
+    call_contact (row_page (row), contact);
 }
 
 static void
@@ -480,6 +486,29 @@ delete_row_cb (GSimpleAction *action G_GNUC_UNUSED,
 
   if (contact)
     delete_contact (row_page (row), row_kind (row), contact);
+}
+
+/* The swipe actions name their contact instead of asking the row: the index strip can hand the row to
+ * another contact before a committed swipe has settled. The names are all different. */
+static void
+swiped_cb (GSimpleAction *action,
+           GVariant      *name,
+           gpointer       data)
+{
+  DemoContacts *self = data;
+  GListModel   *model = G_LIST_MODEL (self->store);
+
+  for (guint i = 0; i < g_list_model_get_n_items (model); i++) {
+    g_autoptr (DemoContact) contact = g_list_model_get_item (model, i);
+
+    if (!g_str_equal (demo_contact_get_name (contact), g_variant_get_string (name, NULL)))
+      continue;
+    if (g_str_equal (g_action_get_name (G_ACTION (action)), "delete"))
+      delete_contact (self, KIND_ALL, contact);
+    else
+      call_contact (self, contact);
+    return;
+  }
 }
 
 static void
@@ -578,12 +607,12 @@ setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   g_autoptr (PrielSwipeAction) start = g_object_new (PRIEL_TYPE_SWIPE_ACTION,
                                                      "title", _ ("_Call"),
                                                      "icon-name", "call-start-symbolic",
-                                                     "action-name", "row.call",
+                                                     "action-name", "contacts.call",
                                                      "role", PRIEL_SWIPE_ROLE_SUCCESS, NULL);
   g_autoptr (PrielSwipeAction) end = g_object_new (PRIEL_TYPE_SWIPE_ACTION,
                                                    "title", _ ("_Delete"),
                                                    "icon-name", "user-trash-symbolic",
-                                                   "action-name", "row.delete",
+                                                   "action-name", "contacts.delete",
                                                    "role", PRIEL_SWIPE_ROLE_DESTRUCTIVE,
                                                    "dismisses", TRUE, NULL);
   g_autoptr (GMenu) menu = build_menu (config->kind, FALSE);
@@ -662,6 +691,12 @@ bind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   gtk_label_set_text (GTK_LABEL (g_object_get_data (G_OBJECT (box), "time")), demo_contact_get_time (contact));
   gtk_list_item_set_accessible_label (item, label);
   g_object_set_data (G_OBJECT (outer), "contact", contact);
+  if (PRIEL_IS_CONTEXT_BIN (outer)) {
+    PrielSwipeBin *swipe = PRIEL_SWIPE_BIN (priel_context_bin_get_child (PRIEL_CONTEXT_BIN (outer)));
+
+    priel_swipe_action_set_action_target (priel_swipe_bin_get_start_action (swipe), "s", demo_contact_get_name (contact));
+    priel_swipe_action_set_action_target (priel_swipe_bin_get_end_action (swipe), "s", demo_contact_get_name (contact));
+  }
 }
 
 static void
@@ -924,6 +959,8 @@ demo_contacts_init (DemoContacts *self)
   static const GActionEntry entries[] = {
     { .name = "undo", .activate = undo_cb },
     { .name = "toast", .parameter_type = "s", .activate = toast_cb },
+    { .name = "call", .parameter_type = "s", .activate = swiped_cb },
+    { .name = "delete", .parameter_type = "s", .activate = swiped_cb },
   };
   g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
   g_autoptr (GMenu) primary = build_primary_menu ();
