@@ -440,6 +440,55 @@ test_handoff_continuity (void)
   fixture_done (&f);
 }
 
+/* The app that is offline takes `refreshing` back in its own notify handler. */
+static void
+refuse_cb (PrielRefreshView *view)
+{
+  if (priel_refresh_view_get_refreshing (view))
+    priel_refresh_view_set_refreshing (view, FALSE);
+}
+
+static void
+test_taken_back_in_notify (gconstpointer data)
+{
+  Fixture f;
+
+  fixture_init (&f);
+  if (GPOINTER_TO_INT (data))
+    scroll_down (&f);
+  g_signal_connect (f.view, "notify::refreshing", G_CALLBACK (refuse_cb), NULL);
+  priel_refresh_view_set_refreshing (f.view, TRUE);
+  settle (&f);
+  g_assert_false (priel_refresh_view_get_refreshing (f.view));
+  g_assert_cmpint (priel_refresh_view_get_gap (f.view), ==, 0);
+  g_assert_false (gtk_revealer_get_child_revealed (GTK_REVEALER (priel_refresh_view_get_floating (f.view))));
+  g_assert_cmpint (priel_refresh_view_get_form (f.view), ==, PRIEL_REFRESH_FORM_NONE);
+  fixture_done (&f);
+}
+
+/* On, off and on again while the gap opens, on content that has scrolled away: one indicator. */
+static void
+test_on_again_while_opening (void)
+{
+  Fixture f;
+
+  fixture_init (&f);
+  priel_refresh_view_set_refreshing (f.view, TRUE);
+  for (int i = 0; i < 100 && priel_refresh_view_get_gap (f.view) < 5; i++)
+    spin (2);
+  priel_refresh_view_set_refreshing (f.view, FALSE);
+  gtk_adjustment_set_value (f.vadj, 300);
+  priel_refresh_view_set_refreshing (f.view, TRUE);
+  settle (&f);
+  g_assert_false (gtk_revealer_get_child_revealed (GTK_REVEALER (priel_refresh_view_get_floating (f.view))));
+  g_assert_cmpint (priel_refresh_view_get_form (f.view), ==, PRIEL_REFRESH_FORM_GAP);
+  priel_refresh_view_set_refreshing (f.view, FALSE);
+  settle (&f);
+  g_assert_cmpint (priel_refresh_view_get_gap (f.view), ==, 0);
+  g_assert_cmpint (priel_refresh_view_get_form (f.view), ==, PRIEL_REFRESH_FORM_NONE);
+  fixture_done (&f);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -462,5 +511,8 @@ main (int   argc,
   g_test_add_func ("/refresh-view-motion/m20-on-while-hiding", test_m20_on_while_hiding);
   g_test_add_func ("/refresh-view-motion/animations-off-jump", test_off_jumps);
   g_test_add_func ("/refresh-view-motion/handoff-continuity", test_handoff_continuity);
+  g_test_add_data_func ("/refresh-view-motion/taken-back-in-notify/top", GINT_TO_POINTER (0), test_taken_back_in_notify);
+  g_test_add_data_func ("/refresh-view-motion/taken-back-in-notify/scrolled", GINT_TO_POINTER (1), test_taken_back_in_notify);
+  g_test_add_func ("/refresh-view-motion/on-again-while-opening", test_on_again_while_opening);
   return g_test_run ();
 }
