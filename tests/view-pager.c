@@ -549,6 +549,26 @@ test_two_finger_scroll_pages (void)
   fixture_done (&f);
 }
 
+/* The stack held the last references to the page and its child. */
+static void
+test_page_removed (void)
+{
+  Fixture  f;
+  gpointer child;
+
+  fixture_init (&f, KIND_PLAIN, FALSE, 0, FALSE);
+  child = f.pages[2];
+  g_object_add_weak_pointer (G_OBJECT (f.pages[2]), &child);
+  adw_view_stack_remove (f.stack, f.pages[2]);
+  spin (50);
+  g_assert_null (child);
+  g_assert_true (visible (&f) == f.pages[0]);
+  two_finger (&f, 200);
+  settle (&f);
+  g_assert_true (visible (&f) == f.pages[1]);
+  fixture_done (&f);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -572,5 +592,6 @@ main (int   argc,
   g_test_add_func ("/view-pager/mouse-drag-off-by-default", test_mouse_drag_off_by_default);
   g_test_add_func ("/view-pager/allow-mouse-drag-turns", test_allow_mouse_drag_turns);
   g_test_add_func ("/view-pager/two-finger-scroll-pages", test_two_finger_scroll_pages);
+  g_test_add_func ("/view-pager/page-removed", test_page_removed);
   return g_test_run ();
 }
