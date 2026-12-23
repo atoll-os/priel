@@ -328,6 +328,123 @@ test_factory_change_under_screen (void)
   pin_fixture_finish (&f);
 }
 
+/* From the start the list goes to the focus, and to a row the app asks for. */
+static void
+test_leaves_the_start (gconstpointer data)
+{
+  PinFixture      f;
+  GtkWidget      *row = NULL;
+  graphene_rect_t bounds;
+  gboolean        focus = GPOINTER_TO_INT (data);
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), ==, 0);
+  gtk_widget_queue_allocate (GTK_WIDGET (f.wrapper));
+  gtk_list_view_scroll_to (f.list, 8, focus ? GTK_LIST_SCROLL_FOCUS : GTK_LIST_SCROLL_NONE, NULL);
+  pin_spin (200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), >, H);
+  if (focus) {
+    row = gtk_window_get_focus (GTK_WINDOW (f.window));
+    g_assert_nonnull (row);
+    g_assert_true (gtk_widget_compute_bounds (row, f.scrolled, &bounds));
+    g_assert_cmpfloat (bounds.origin.y, >=, H - 1);
+    g_assert_cmpfloat (bounds.origin.y + bounds.size.height, <=, 294 + 1);
+  }
+  pin_fixture_finish (&f);
+}
+
+/* A row that is cut off at the lower edge comes in whole, however short the way: here 30 px, less than
+ * the first header. */
+static void
+test_short_scroll_to (void)
+{
+  PinFixture f;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  gtk_list_view_scroll_to (f.list, 4, GTK_LIST_SCROLL_NONE, NULL);
+  pin_spin (200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), ==, 2 * H + 5 * 48 - 294);
+  pin_fixture_finish (&f);
+}
+
+/* The list anchors on its first row when it is allocated for the first time, and the start stays the
+ * start: with the focus somewhere else, too, when nothing else brings the header back. */
+static void
+test_opens_at_the_start (void)
+{
+  PinFixture f;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), ==, 0);
+  g_object_ref (f.model);
+  gtk_list_view_set_model (f.list, NULL);
+  gtk_window_set_focus (GTK_WINDOW (f.window), NULL);
+  pin_spin (60);
+  gtk_list_view_set_model (f.list, f.model);
+  g_object_unref (f.model);
+  pin_spin (200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), ==, 0);
+  expect (&f, FALSE, 0, 0, 0);
+  pin_fixture_finish (&f);
+}
+
+/* A first header that is taller than its copy is pinned when what the copy shows, its lower end,
+ * reaches the top. */
+static void
+test_tall_first_header (void)
+{
+  PinFixture f;
+  GtkWidget *header;
+  int        tall = 100, padding;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  header = gtk_widget_get_first_child (GTK_WIDGET (f.list));
+  g_assert_true (GTK_IS_LABEL (gtk_widget_get_first_child (header)));
+  padding = H - gtk_widget_get_height (header);
+  g_assert_cmpint (padding, >, 0);
+  gtk_widget_set_size_request (gtk_widget_get_first_child (header), -1, tall);
+  pin_spin (100);
+  pin_scroll_to (&f, tall + padding - H);
+  expect (&f, FALSE, 0, 0, 0);
+  pin_scroll_to (&f, tall + padding - H + 1);
+  expect (&f, TRUE, 0, 2, 0);
+  pin_fixture_finish (&f);
+}
+
+static void
+count_unmap (guint *count)
+{
+  (*count)++;
+}
+
+/* A click on a button in the pinned header survives a scroll by a pixel and a change of the model. */
+static void
+test_copy_stays_mapped (void)
+{
+  PinFixture f;
+  GtkWidget *copy;
+  guint      unmaps = 0;
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  pin_scroll_to (&f, 202);
+  expect (&f, TRUE, 2, 7, 0);
+  for (copy = gtk_widget_get_first_child (GTK_WIDGET (f.wrapper)); copy; copy = gtk_widget_get_next_sibling (copy))
+    if (gtk_widget_has_css_class (copy, "pinned"))
+      break;
+  g_assert_nonnull (copy);
+  g_assert_true (gtk_widget_get_mapped (copy));
+  g_signal_connect_swapped (copy, "unmap", G_CALLBACK (count_unmap), &unmaps);
+  pin_scroll_to (&f, 203);
+  pin_scroll_to (&f, 210);
+  g_list_store_remove (f.store, 4);
+  pin_spin (60);
+  expect (&f, TRUE, 2, 7, 0);
+  g_assert_cmpuint (unmaps, ==, 0);
+  pin_scroll_to (&f, 0);
+  g_assert_cmpuint (unmaps, ==, 1);
+  pin_fixture_finish (&f);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -347,5 +464,11 @@ main (int argc, char *argv[])
   g_test_add_func ("/pinned-header-motion/long-section", test_long_section);
   g_test_add_func ("/pinned-header-motion/one-row-section", test_one_row_section);
   g_test_add_func ("/pinned-header-motion/factory-change", test_factory_change_under_screen);
+  g_test_add_data_func ("/pinned-header-motion/leaves-the-start/focus", GINT_TO_POINTER (1), test_leaves_the_start);
+  g_test_add_data_func ("/pinned-header-motion/leaves-the-start/app", GINT_TO_POINTER (0), test_leaves_the_start);
+  g_test_add_func ("/pinned-header-motion/opens-at-the-start", test_opens_at_the_start);
+  g_test_add_func ("/pinned-header-motion/short-scroll-to", test_short_scroll_to);
+  g_test_add_func ("/pinned-header-motion/tall-first-header", test_tall_first_header);
+  g_test_add_func ("/pinned-header-motion/copy-stays-mapped", test_copy_stays_mapped);
   return g_test_run ();
 }
