@@ -35,6 +35,9 @@
  * An action that removes the item should set [property@Priel.SwipeAction:dismisses]. The row then
  * closes before the action runs, and the app shows its Undo toast in the handler.
  *
+ * A quick flick commits after a few pixels. An action that cannot be undone, such as a call, should
+ * set [property@Priel.SwipeAction:requires-distance].
+ *
  * On a page that a back swipe would pop, a touch that starts within 32 px of the leading edge of
  * the [class@Adw.NavigationView] goes back and does not open the start side.
  *
@@ -775,6 +778,9 @@ release (PrielSwipeBin *self,
 
   action = self->actions[side_of (self->side)];
   decision = ebb_decide (offset_px (self), velocity, width, device, &self->preset);
+  if (action && priel_swipe_action_get_requires_distance (action) &&
+      !ebb_is_armed (offset_px (self), width, &self->preset))
+    decision = EBB_DECISION_CANCEL;
 
   if (device == EBB_DEVICE_TOUCHPAD)
     progress_velocity = velocity / self->preset.touchpad_base_distance;

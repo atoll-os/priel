@@ -35,6 +35,7 @@ struct _PrielSwipeAction
   GVariant      *action_target;
   PrielSwipeRole role;
   gboolean       dismisses;
+  gboolean       requires_distance;
   gboolean       enabled;
 };
 
@@ -48,6 +49,7 @@ enum {
   PROP_ACTION_TARGET,
   PROP_ROLE,
   PROP_DISMISSES,
+  PROP_REQUIRES_DISTANCE,
   PROP_ENABLED,
   N_PROPS
 };
@@ -228,6 +230,26 @@ priel_swipe_action_set_dismisses (PrielSwipeAction *self,
 }
 
 gboolean
+priel_swipe_action_get_requires_distance (PrielSwipeAction *self)
+{
+  g_return_val_if_fail (PRIEL_IS_SWIPE_ACTION (self), FALSE);
+  return self->requires_distance;
+}
+
+void
+priel_swipe_action_set_requires_distance (PrielSwipeAction *self,
+                                          gboolean          requires_distance)
+{
+  g_return_if_fail (PRIEL_IS_SWIPE_ACTION (self));
+
+  requires_distance = !!requires_distance;
+  if (self->requires_distance == requires_distance)
+    return;
+  self->requires_distance = requires_distance;
+  g_object_notify_by_pspec (G_OBJECT (self), props[PROP_REQUIRES_DISTANCE]);
+}
+
+gboolean
 priel_swipe_action_get_enabled (PrielSwipeAction *self)
 {
   g_return_val_if_fail (PRIEL_IS_SWIPE_ACTION (self), FALSE);
@@ -274,6 +296,9 @@ get_property (GObject    *object,
   case PROP_DISMISSES:
     g_value_set_boolean (value, self->dismisses);
     break;
+  case PROP_REQUIRES_DISTANCE:
+    g_value_set_boolean (value, self->requires_distance);
+    break;
   case PROP_ENABLED:
     g_value_set_boolean (value, self->enabled);
     break;
@@ -308,6 +333,9 @@ set_property (GObject      *object,
     break;
   case PROP_DISMISSES:
     priel_swipe_action_set_dismisses (self, g_value_get_boolean (value));
+    break;
+  case PROP_REQUIRES_DISTANCE:
+    priel_swipe_action_set_requires_distance (self, g_value_get_boolean (value));
     break;
   case PROP_ENABLED:
     priel_swipe_action_set_enabled (self, g_value_get_boolean (value));
@@ -390,6 +418,19 @@ priel_swipe_action_class_init (PrielSwipeActionClass *klass)
    */
   props[PROP_DISMISSES] = g_param_spec_boolean ("dismisses", NULL, NULL, FALSE,
                                                 G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
+  /**
+   * PrielSwipeAction:requires-distance:
+   *
+   * Whether only the distance commits the action, and speed alone does not.
+   *
+   * A quick flick commits an action after a few pixels, which is what people expect of one they
+   * can undo. Set this for an action that reaches somebody else at once and cannot be taken back,
+   * such as a call: a thumb that slips must not start it. The swipe then commits only when it is
+   * let go of while the strip shows its icon at full strength.
+   */
+  props[PROP_REQUIRES_DISTANCE] = g_param_spec_boolean ("requires-distance", NULL, NULL, FALSE,
+                                                        G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
   /**
    * PrielSwipeAction:enabled:
