@@ -615,6 +615,14 @@ stop_by_app (PrielRefreshView *self)
 
 /* ---- gesture ---- */
 
+/* A refresh is shown, or on its way in or out. */
+static gboolean
+is_busy (PrielRefreshView *self)
+{
+  return self->refreshing || self->opening || self->form == PRIEL_REFRESH_FORM_FLOATING ||
+         gtk_revealer_get_child_revealed (GTK_REVEALER (self->revealer));
+}
+
 static void
 drag_begin_cb (GtkGestureDrag   *gesture,
                double            x,
@@ -623,8 +631,8 @@ drag_begin_cb (GtkGestureDrag   *gesture,
 {
   self->drag_state = DRAG_IDLE;
 
-  if (!self->enabled || self->refreshing || self->opening || self->form == PRIEL_REFRESH_FORM_FLOATING ||
-      gtk_revealer_get_child_revealed (GTK_REVEALER (self->revealer)) || !at_top (self, x, y)) {
+  /* Not `enabled`: that counts at the threshold. */
+  if (is_busy (self) || !at_top (self, x, y)) {
     gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
     return;
   }
@@ -653,7 +661,7 @@ drag_update_cb (GtkGestureDrag   *gesture,
     if (hypot (dx, dy) < self->threshold)
       return;
 
-    if (!(dy > 0 && dy >= fabs (dx))) {
+    if (!self->enabled || is_busy (self) || !(dy > 0 && dy >= fabs (dx))) {
       self->drag_state = DRAG_IGNORED;
       gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
       return;
@@ -769,9 +777,7 @@ page_size_at (PrielRefreshView *self,
 static gboolean
 pointer_eligible (PrielRefreshView *self)
 {
-  return self->enabled && !self->refreshing && !self->opening && self->form != PRIEL_REFRESH_FORM_FLOATING &&
-         !gtk_revealer_get_child_revealed (GTK_REVEALER (self->revealer)) &&
-         (self->drag_state == DRAG_IDLE || self->pointer_pull);
+  return self->enabled && !is_busy (self) && (self->drag_state == DRAG_IDLE || self->pointer_pull);
 }
 
 static void
@@ -1196,6 +1202,11 @@ priel_refresh_view_class_init (PrielRefreshViewClass *klass)
    *
    * `FALSE` leaves every touch to the child. [property@Priel.RefreshView:refreshing] works
    * either way.
+   *
+   * What counts is the value at the moment a touch has moved as far as a drag needs. If only the
+   * child knows whether a drag is its own, and answers later, such as a web page in another
+   * process, keep this `FALSE` and set it to `TRUE` when the answer comes. Without an answer in
+   * time the child keeps the drag.
    */
   props[PROP_ENABLED] = g_param_spec_boolean ("enabled", NULL, NULL, TRUE,
                                               G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
@@ -1387,7 +1398,9 @@ priel_refresh_view_set_enabled (PrielRefreshView *self,
 
   self->enabled = enabled;
   if (!enabled) {
-    self->drag_state = DRAG_IDLE;
+    /* A touch before the threshold can still become a pull. */
+    if (self->drag_state != DRAG_PENDING)
+      self->drag_state = DRAG_IDLE;
     cancel_pull (self);
   }
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ENABLED]);

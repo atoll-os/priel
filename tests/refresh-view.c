@@ -298,6 +298,84 @@ test_disabled_view_ignores_the_pull (void)
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
 
+typedef enum {
+  ON_BEFORE_THE_THRESHOLD,
+  ON_AFTER_THE_THRESHOLD,
+  OFF_AND_ON_BEFORE,
+  REFRESHING_BEFORE,
+} Answer;
+
+typedef struct
+{
+  PrielRefreshView *view;
+  Answer            answer;
+  double            y0;
+  gboolean          answered;
+  gboolean          pulled;
+} Asked;
+
+/* The app that hears from its child whose drag this is, between the touch and the threshold of 16 px. */
+static gboolean
+on_event (GtkEventControllerLegacy *controller G_GNUC_UNUSED,
+          GdkEvent                            *event,
+          Asked                               *a)
+{
+  double x, y;
+
+  if (!gdk_event_get_position (event, &x, &y))
+    return GDK_EVENT_PROPAGATE;
+  if (gdk_event_get_event_type (event) == GDK_TOUCH_BEGIN) {
+    a->y0 = y;
+    if (a->answer == OFF_AND_ON_BEFORE)
+      priel_refresh_view_set_enabled (a->view, FALSE);
+  } else if (gdk_event_get_event_type (event) == GDK_TOUCH_UPDATE) {
+    double moved = y - a->y0;
+
+    if (!a->answered && (a->answer == ON_AFTER_THE_THRESHOLD ? moved >= 30 : moved > 0)) {
+      g_assert_true (a->answer == ON_AFTER_THE_THRESHOLD || moved < 16);
+      a->answered = TRUE;
+      if (a->answer == REFRESHING_BEFORE)
+        priel_refresh_view_set_refreshing (a->view, TRUE);
+      else
+        priel_refresh_view_set_enabled (a->view, TRUE);
+    }
+  }
+  a->pulled |= priel_refresh_view_get_gap (a->view) > 48;
+  return GDK_EVENT_PROPAGATE;
+}
+
+/* #28: whether a pull may start counts at the threshold, not at the touch, so an app whose child
+ * answers from another process can say yes in between. Without a yes the child keeps its drag. */
+static void
+test_answer_during_the_touch (gconstpointer data)
+{
+  Fixture             f;
+  Asked               a = { .answer = GPOINTER_TO_INT (data) };
+  GtkEventController *controller = gtk_event_controller_legacy_new ();
+  gboolean            pulls = a.answer == ON_BEFORE_THE_THRESHOLD || a.answer == OFF_AND_ON_BEFORE;
+
+  fixture_init (&f);
+  a.view = PRIEL_REFRESH_VIEW (f.view);
+  /* A scrolled window would take the touch away: the gap that opens moves it under the finger. */
+  if (a.answer == REFRESHING_BEFORE) {
+    priel_refresh_view_set_child (a.view, gtk_label_new ("Nothing here"));
+    spin (100);
+  }
+  priel_refresh_view_set_enabled (a.view, a.answer == OFF_AND_ON_BEFORE || a.answer == REFRESHING_BEFORE);
+  gtk_event_controller_set_propagation_phase (controller, GTK_PHASE_CAPTURE);
+  g_signal_connect (controller, "event", G_CALLBACK (on_event), &a);
+  gtk_widget_add_controller (f.window, controller);
+
+  inject ("pull-144px");
+  settle (&f);
+  g_assert_true (a.answered);
+  g_assert_cmpuint (f.requests, ==, pulls);
+  g_assert_cmpint (a.pulled, ==, pulls);
+  g_assert_cmpint (priel_refresh_view_get_refreshing (a.view), ==, pulls || a.answer == REFRESHING_BEFORE);
+  g_assert_cmpint (priel_refresh_view_get_gap (a.view), ==, pulls || a.answer == REFRESHING_BEFORE ? 48 : 0);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -313,5 +391,9 @@ main (int   argc,
   g_test_add_func ("/refresh-view/drag-up-scrolls", test_drag_up_scrolls);
   g_test_add_func ("/refresh-view/diagonal-is-not-a-pull", test_diagonal_is_not_a_pull);
   g_test_add_func ("/refresh-view/disabled-view-ignores-the-pull", test_disabled_view_ignores_the_pull);
+  g_test_add_data_func ("/refresh-view/answer/on-before-the-threshold", GINT_TO_POINTER (ON_BEFORE_THE_THRESHOLD), test_answer_during_the_touch);
+  g_test_add_data_func ("/refresh-view/answer/on-after-the-threshold", GINT_TO_POINTER (ON_AFTER_THE_THRESHOLD), test_answer_during_the_touch);
+  g_test_add_data_func ("/refresh-view/answer/off-and-on-before", GINT_TO_POINTER (OFF_AND_ON_BEFORE), test_answer_during_the_touch);
+  g_test_add_data_func ("/refresh-view/answer/refreshing-before", GINT_TO_POINTER (REFRESHING_BEFORE), test_answer_during_the_touch);
   return g_test_run ();
 }
