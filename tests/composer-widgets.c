@@ -363,6 +363,40 @@ test_bar_slots (void)
   g_object_unref (widget);
 }
 
+/* A draft restored into a buffer that has outlived its entry. */
+static void
+test_buffer_outlives_entry (void)
+{
+  GtkWidget     *entry = g_object_ref_sink (priel_message_entry_new ());
+  GtkTextBuffer *buffer = g_object_ref (priel_message_entry_get_buffer (PRIEL_MESSAGE_ENTRY (entry)));
+
+  g_object_unref (entry);
+  gtk_text_buffer_set_text (buffer, "late", -1);
+  g_object_unref (buffer);
+}
+
+/* Any order and any size of the two line counts; GTK would log a critical. */
+static void
+test_line_limits (void)
+{
+  GtkWidget         *entry = g_object_ref_sink (priel_message_entry_new ());
+  PrielMessageEntry *e = PRIEL_MESSAGE_ENTRY (entry);
+  GtkWidget         *scrolled = gtk_widget_get_ancestor (priel_message_entry_get_text_view (e), GTK_TYPE_SCROLLED_WINDOW);
+  int                floor_height, cap, five;
+
+  five = gtk_scrolled_window_get_max_content_height (GTK_SCROLLED_WINDOW (scrolled));
+  priel_message_entry_set_min_lines (e, 8);
+  floor_height = gtk_scrolled_window_get_min_content_height (GTK_SCROLLED_WINDOW (scrolled));
+  g_assert_cmpint (floor_height, >, five);
+  priel_message_entry_set_min_lines (e, 1);
+  priel_message_entry_set_max_lines (e, G_MAXUINT);
+  cap = gtk_scrolled_window_get_max_content_height (GTK_SCROLLED_WINDOW (scrolled));
+  g_assert_cmpint (cap, >, floor_height);
+  priel_message_entry_set_min_lines (e, G_MAXUINT);
+  g_assert_cmpint (gtk_scrolled_window_get_min_content_height (GTK_SCROLLED_WINDOW (scrolled)), >, 0);
+  g_object_unref (entry);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -377,5 +411,7 @@ main (int   argc,
   g_test_add_func ("/composer-widgets/bar-hold", test_bar_hold);
   g_test_add_func ("/composer-widgets/bar-icon", test_bar_icon);
   g_test_add_func ("/composer-widgets/bar-slots", test_bar_slots);
+  g_test_add_func ("/composer-widgets/buffer-outlives-entry", test_buffer_outlives_entry);
+  g_test_add_func ("/composer-widgets/line-limits", test_line_limits);
   return g_test_run ();
 }

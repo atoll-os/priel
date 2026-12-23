@@ -548,8 +548,11 @@ active_cb (GtkWindow *window   G_GNUC_UNUSED,
 static void
 release_bottom (PrielKeyboardInset *self)
 {
-  if (!self->bottom)
+  if (!self->bottom) {
+    /* The widget has gone and took the provider's place with it: the next one needs its own. */
+    g_clear_object (&self->css);
     return;
+  }
   if (self->css) {
     G_GNUC_BEGIN_IGNORE_DEPRECATIONS
     gtk_style_context_remove_provider (gtk_widget_get_style_context (self->bottom),

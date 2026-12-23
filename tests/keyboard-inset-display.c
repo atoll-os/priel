@@ -290,6 +290,40 @@ test_scroller_kinds (void)
   g_object_unref (scrolled);
 }
 
+/* The page with the first bottom widget is gone; the next one's follows the keys too. */
+static void
+test_next_bottom_widget (void)
+{
+  Fixture    f = { 0 };
+  GtkWidget *box;
+  double     y, moved = 0;
+
+  fixture_setup (&f, KIND_SCROLLED_WINDOW);
+  for (int i = 0; i < 2; i++) {
+    priel_keyboard_inset_feed_motion (f.inset, i ? 300 : 0, i ? 0 : 300, g_get_monotonic_time (), 100, "linear");
+    while (priel_keyboard_inset_get_moving (f.inset))
+      frames (&f, 1);
+  }
+  box = gtk_widget_get_parent (f.bottom);
+  gtk_box_remove (GTK_BOX (box), f.bottom);
+  g_assert_null (priel_keyboard_inset_get_bottom_widget (f.inset));
+  f.bottom = gtk_entry_new ();
+  gtk_box_append (GTK_BOX (box), f.bottom);
+  priel_keyboard_inset_set_bottom_widget (f.inset, f.bottom);
+  frames (&f, 3);
+  y = bottom_y (&f);
+  priel_keyboard_inset_feed_motion (f.inset, 0, 300, g_get_monotonic_time (), 200, "linear");
+  while (priel_keyboard_inset_get_moving (f.inset)) {
+    frames (&f, 1);
+    if (priel_keyboard_inset_get_moving (f.inset)) {
+      check_frame (&f, y);
+      moved = MIN (moved, priel_keyboard_inset_get_translation (f.inset));
+    }
+  }
+  g_assert_cmpfloat (moved, <, -20);
+  fixture_teardown (&f);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -305,5 +339,6 @@ main (int   argc,
                         GINT_TO_POINTER (KIND_SCROLL_VIEW), test_show_hide);
   g_test_add_func ("/keyboard-inset-display/scroller-kinds", test_scroller_kinds);
 
+  g_test_add_func ("/keyboard-inset-display/next-bottom-widget", test_next_bottom_widget);
   return g_test_run ();
 }
