@@ -83,12 +83,12 @@ priel/build-device/demo/priel-demo --scene=3
 
 On the phone, with a finger only:
 
-- Pull the list down from its top: the list follows 1:1 up to 72 px and then with resistance;
-  past 72 px the indicator arms (a short haptic, if the device has one). Lift: it refreshes once.
-- Lift at 71 px: nothing happens and the list returns.
+- Pull the list down from its top: it follows with resistance from the first pixel. After 144 px of
+  finger the indicator arms (a short haptic, if the device has one). Lift: it refreshes once.
+- Lift before the tick: nothing happens and the list returns.
 - Scroll the list down, then press Ctrl+R on a keyboard (or use the scene's refresh action): the
   floating indicator appears at the top, the rows do not move.
-- Record the three observations in the P23 session notes. A pull that does nothing, or two
+- Record the three observations in `docs/results/g1-p1-review.md`, part 3. A pull that does nothing, or two
   refreshes from one pull, is a defect.
 
 ## Scene 1, the scroll view (P33 measurement, prepared, not yet run)
@@ -114,9 +114,9 @@ The headless run is not the device: do not copy its numbers over.
 sudo systemctl disable --now ssh
 ```
 
-## What to record in the session (P08)
+## What to record in the session
 
-Open `docs/decisions/0001-back-swipe-vs-row-swipe.md`; it lists the protocol and the questions.
+`docs/results/g1-p1-review.md` is the script of the next device session and holds the answers.
 For the haptics, run each of the five events once and note by feel whether it vibrates and whether
 `armed` is distinct from `commit`; correct the map in `docs/haptics.md`:
 
