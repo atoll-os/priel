@@ -356,7 +356,12 @@ release (PrielTimeColumn *self,
   double max = self->range.max - self->value;
   double distance, to;
 
-  if (past_an_end (self, self->value) || fabs (velocity) * height < self->preset.fling_min_velocity) {
+  if (past_an_end (self, self->value)) {
+    /* The speed of the finger is not the band's, and would throw the number out of the field. */
+    settle (self, 0);
+    return;
+  }
+  if (fabs (velocity) * height < self->preset.fling_min_velocity) {
     settle (self, velocity);
     return;
   }
