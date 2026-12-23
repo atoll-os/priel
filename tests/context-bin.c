@@ -603,6 +603,25 @@ test_model_changes (void)
   scene_free (s);
 }
 
+/* A recycled row whose new item has no menu: the menu of the item before must not open. */
+static void
+drop_menu_cb (GtkWidget *bin)
+{
+  priel_context_bin_set_menu_model (PRIEL_CONTEXT_BIN (bin), NULL);
+}
+
+static void
+test_setup_drops_menu (void)
+{
+  Scene *s = scene_new (SCENE_PLAIN);
+
+  g_signal_connect (s->bin, "setup-menu", G_CALLBACK (drop_menu_cb), NULL);
+  priel_context_bin_popup (PRIEL_CONTEXT_BIN (s->bin));
+  if (popover (s))
+    g_assert_cmpint (g_menu_model_get_n_items (gtk_popover_menu_get_menu_model (GTK_POPOVER_MENU (popover (s)))), ==, 0);
+  scene_free (s);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -625,5 +644,6 @@ main (int   argc,
   g_test_add_func ("/context-bin/row-edge", test_row_edge);
   g_test_add_func ("/context-bin/no-menu", test_no_menu);
   g_test_add_func ("/context-bin/model-changes", test_model_changes);
+  g_test_add_func ("/context-bin/setup-drops-menu", test_setup_drops_menu);
   return g_test_run ();
 }
