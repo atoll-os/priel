@@ -332,6 +332,11 @@ sync_menu (PrielContextBin *self,
     self->dirty = FALSE;
   } else if (self->popover) {
     if (!can_remove || self->in_setup || gtk_widget_get_mapped (self->popover)) {
+      /* Empty until it closes: the items it showed belong to what the row was before. An empty
+       * model and not NULL, which GTK warns about when the menu pops up. */
+      g_autoptr (GMenu) none = g_menu_new ();
+
+      gtk_popover_menu_set_menu_model (GTK_POPOVER_MENU (self->popover), G_MENU_MODEL (none));
       self->dirty = TRUE;
       update_marks (self);
       return;

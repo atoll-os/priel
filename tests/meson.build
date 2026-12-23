@@ -600,7 +600,8 @@ if have_inject
     ],
   )
   foreach path : [ 'inputs', 'scroll-opens-nothing', 'release-activates-nothing', 'tap-activates',
-                   'setup-moment', 'at-press-point', 'row-edge', 'no-menu', 'model-changes',
+                   'setup-moment', 'setup-drops-menu', 'at-press-point', 'row-edge', 'no-menu',
+                   'model-changes',
                    'anchor/ltr', 'anchor/rtl', 'back/alt-left', 'back/back-key', 'back/alt-right-rtl' ]
     test('context bin: ' + path, context_bin_display,
       args: [ '-p', '/context-bin/' + path ],
@@ -746,7 +747,8 @@ if have_inject
       '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"',
     ],
   )
-  foreach path : [ 'box', 'view' ]
+  foreach path : [ 'box', 'view', 'moving/box', 'moving/view', 'no-anchor/box', 'no-anchor/view',
+                   'new-anchor/box', 'new-anchor/view', 'controls/box', 'controls/view' ]
     test('a11y selection keys: ' + path, selection_keys,
       args: [ '-p', '/a11y-selection-keys/' + path ],
       suite: 'display',
