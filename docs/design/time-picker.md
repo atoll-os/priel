@@ -136,7 +136,7 @@ error bell.
 |---|---|---|---|---|---|---|
 | the finger rolls | the digits' offset | with the finger | the finger; past an end `ebb_rubber_band (0.55 × x, 1 / d)`, d one number's height | – | same | same |
 | a flick, 50 px/s or more | the digits' offset | where it was let go → a number | `EbbFling`, the scroll preset | the end of the range | jumps to that number | the same |
-| let go, slower | the digits' offset | where it was let go → the nearest number | `AdwSpringAnimation` (1, 1, 1000) with the finger's velocity | yes | jumps | jumps |
+| let go, slower or past an end | the digits' offset | where it was let go → the nearest number | `AdwSpringAnimation` (1, 1, 1000) with the finger's velocity, past an end with none | yes | jumps | jumps |
 | an arrow, a key, a digit, the app | the number | old → new | none | – | same | same |
 | the focus arrives or leaves | the field's ring | none ↔ ring | the entry's CSS transition, 200 ms | – | runs | jumps |
 

@@ -387,6 +387,51 @@ test_arrows (void)
   fixture_clear (&f);
 }
 
+/* A fast finger past the end: the number stays in the field, however fast it was let go. */
+static void
+test_flick_past_the_end (void)
+{
+  Fixture f;
+
+  fixture_init (&f, NULL, PRIEL_TIME_HOURS);
+  priel_time_picker_set_mode (f.picker, PRIEL_TIME_PICKER_MODE_DURATION);
+  priel_time_picker_set_seconds (f.picker, AT (99, 0, 0));
+  drag (&f, -200, 48, 0);
+  g_test_message ("the band: %.3f of a number", f.band);
+  g_assert_cmpfloat (f.band, >, 0.4);
+  g_assert_cmpfloat (f.band, <, 0.7);
+  g_assert_cmpfloat (priel_time_column_get_offset (f.watched), ==, 0);
+  fixture_clear (&f);
+}
+
+/* A hardware keyboard, by real key presses: it types into a number that only has the focus, with the
+ * input method off. */
+static void
+test_hardware_keyboard (void)
+{
+  Fixture  f;
+  GError  *error = NULL;
+  gboolean done = FALSE;
+
+  fixture_init (&f, NULL, PRIEL_TIME_HOURS);
+  gtk_widget_grab_focus (GTK_WIDGET (f.watched));
+  {
+    /* 2, 1, Up in the minutes. */
+    g_autoptr (GSubprocess) keys = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, &error, "python3", INJECT_PROGRAM,
+                                                     "--keys", "0x32+0x31+0xff52", NULL);
+
+    g_assert_no_error (error);
+    g_subprocess_wait_async (keys, NULL, priel_test_inject_flag, &done);
+    while (!done)
+      g_main_context_iteration (NULL, TRUE);
+    g_assert_true (g_subprocess_get_successful (keys));
+  }
+  spin (300);
+  g_assert_false (priel_time_column_is_editing (f.watched));
+  g_assert_cmpint (f.last, ==, AT (21, 1, 0));
+  fixture_clear (&f);
+}
+
 /* Held at the end, an arrow says so once and not twenty times a second. */
 static void
 test_arrow_at_the_end (void)
@@ -463,6 +508,8 @@ main (int   argc,
   g_test_add_func ("/time-picker-touch/follows-scaled", test_follows_scaled);
   g_test_add_func ("/time-picker-touch/in-a-scroll-view", test_in_a_scroll_view);
   g_test_add_func ("/time-picker-touch/arrows", test_arrows);
+  g_test_add_func ("/time-picker-touch/flick-past-the-end", test_flick_past_the_end);
+  g_test_add_func ("/time-picker-touch/hardware-keyboard", test_hardware_keyboard);
   g_test_add_func ("/time-picker-touch/arrow-at-the-end", test_arrow_at_the_end);
   g_test_add_func ("/time-picker-touch/reduced-motion", test_reduced_motion);
   g_test_add_func ("/time-picker-touch/set-during-a-roll", test_set_during_a_roll);
