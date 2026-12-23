@@ -1,0 +1,140 @@
+# G1: the device session
+
+Prepared 2026-12-23 for Pascal, about 30 minutes on the OnePlus 6T. One session answers P16, P23,
+P58, P60, P66 and P98. Say or write what you feel, in any words ("zu träge", "hakelig"); an agent
+copies the sentences here as they are and turns them into defects. Nobody else fills in a verdict.
+
+## Before
+
+- Build and copy: `dev/device.md`, sections 2 and 4. Program: `priel/build-device/demo/priel-demo`.
+- Built from commit: ____
+- Settings, Sound, Sound mode **Vibrate**. In "Mute" the phone plays none of the haptics.
+- One finger, no mouse. In the demo's Preferences, leave "Drag with Mouse" off.
+
+## The session
+
+Each part is one app of the demo. "Decides" marks a question whose answer changes code.
+
+### 1. Contacts, scrolling (P98)
+
+Scroll the long list slowly, then flick it hard, several times, up and down.
+
+- Does the list still jump while it coasts?
+- Flick, and at the end of the list flick back while it is still bouncing. Does it follow at once?
+
+Words:
+
+### 2. Contacts, swiping a row (P16)
+
+Swipe a contact right (call) and left (delete, then Undo). Once slowly past the point where it
+arms, once as a flick, once halfway and back.
+
+- **Decides 0001:** the row takes the swipe everywhere but in the 32 px at the leading edge, where
+  the page goes back. Did a swipe ever do the other thing?
+- Do you feel one tick when it arms and a different one when it commits?
+- Then Messages: swipe a conversation right (read). **Decides the icon:** Adwaita draws the "read"
+  envelope half transparent, so the armed icon looks almost like the resting one. Do you see when it
+  is armed?
+
+Words:
+
+### 3. Contacts, pulling to refresh (P23)
+
+Pull the list down from its top: a little and let go, then until it ticks and let go.
+
+- **Decides 144 px:** the pull arms after 144 px of finger. Too far, too near, right?
+- Does the end of the list feel like the same material as its top?
+
+Words:
+
+### 4. Contacts, menu and selection (P23, P66)
+
+Press and hold a contact: its menu opens. Choose Select. Then press and hold another row and drag
+down, and back up.
+
+- **Decides the spec:** dragging back unselects the rows again. The signed spec says it should not.
+  Which one is right?
+- Is the menu where you expect it?
+
+Words:
+
+### 5. Contacts, pages and headers (P66)
+
+Swipe sideways between Favourites and Recent. Swipe sideways on a row of All. Watch the letter
+headers while scrolling, and slide along the A to Z strip.
+
+- Does a sideways swipe ever turn the page when you meant the row, or the other way round?
+
+Words:
+
+### 6. Photos, the viewer (P58)
+
+Open a photo, page, pinch, double tap, move the zoomed picture, drag it down to close.
+
+- **Decides 144 px:** the drag that closes. Too far, too near, right?
+- **Decides 2.5 times:** the double tap. Too much, too little?
+- Can your thumb hit the two zoom buttons (34 px)?
+- Is the haptic at the zoom limit good or too much?
+
+Words:
+
+### 7. Messages, the sidebar (P60)
+
+Tap the sidebar button. Close it by swiping. Then swipe in from the left edge, quickly, and once
+with the finger resting on the edge for a moment first.
+
+- On this phone the quick edge swipe goes back and the rested one opens the sidebar. Usable, or
+  should the sidebar have no gesture here?
+
+Words:
+
+### 8. The rest of P66
+
+- Clock (all its pages) and Settings: anything that feels unlike the other apps?
+- `priel-long-press-demo`: hold the key that has a second action.
+- `priel-text-guard-demo`: scroll with a finger that starts on text, then select a word.
+  Both programs are in `priel/build-device/demo/prototypes/`.
+
+Words:
+
+### 9. Side by side
+
+Open the system's Dialer, Contacts, Files and Software and do the same gesture there. Anything that
+is better in the system app is the finding that matters most.
+
+Words:
+
+## Verdicts
+
+Accepted, accepted with defects, or rejected. Pascal's words decide.
+
+| Phase | Block | Verdict | Defects |
+|---|---|---|---|
+| P98 | the list no longer jumps | | |
+| P16 | swipe row, with decision 0001's rule 2 | | |
+| P23 | pull to refresh, context menu, the demo | | |
+| P66 | pages (A8) | | |
+| P66 | selection mode (A9) | | |
+| P66 | pinned headers (G12) | | |
+| P58, P66 | media viewer | | |
+| P60, P66 | sidebar (A7) | | |
+| P66 | long press as a second action | | |
+| P66 | text guard | | |
+| P66 | pointer overscroll (needs a mouse or touchpad, not part of this session) | | |
+
+A line "Signed off P16:", "Signed off P23:" and "Signed off P66:", each followed by the date, ends
+this file. Pascal writes them.
+
+## What the agent review found before the session (P16, P23)
+
+Rendered 2026-12-23 at 360 × 700: the swipe row armed on both sides, in light, dark, high contrast,
+RTL and at 200 % text; the pull armed in light and dark; the context menu in light and high-contrast
+dark. Corners, separators, mirroring and contrast hold. The menu opens start-aligned without an
+arrow and its row stays highlighted.
+
+- Open for part 2: the armed "read" icon, see there. The code sets full opacity; the icon file has
+  `fill-opacity` 0.5.
+- Fixed: a committed swipe could act on another item when the list jumped before the row had
+  settled.
+- Fixed: the demo's `--state=armed` still held 96 px, from before P69 moved the arm distance to
+  144 px, and so showed a pull that was not armed. `dev/device.md` still asked for 71 and 72 px.
