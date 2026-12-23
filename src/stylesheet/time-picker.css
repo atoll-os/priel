@@ -1,0 +1,10 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+/* The digits of GNOME Settings' time editor (docs/design/time-picker.md, "Geometry"). */
+time-column {
+  font-size: 32pt;
+  font-weight: 300;
+}

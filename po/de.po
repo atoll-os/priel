@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 13:46+0100\n"
+"POT-Creation-Date: 2026-12-23 14:20+0100\n"
 "PO-Revision-Date: 2026-11-26 19:43+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
@@ -21,170 +21,170 @@ msgstr "Adaptive Seitenleiste"
 msgid "Berth %d"
 msgstr "Liegeplatz %d"
 
-#: demo/apps/demo-clock.c:218
+#: demo/apps/demo-clock.c:219
 #, c-format
 msgid "Alarm in %d min"
 msgstr "Wecker in %d Min."
 
-#: demo/apps/demo-clock.c:220
+#: demo/apps/demo-clock.c:221
 #, c-format
 msgid "Alarm in %d h %d min"
 msgstr "Wecker in %d Std. %d Min."
 
-#: demo/apps/demo-clock.c:243 demo/apps/demo-messages.c:566
-#: demo/demo-contacts.c:516 demo/demo-contacts.c:583
-#: demo/demo-message-list.c:181 demo/demo-message-list.c:264
+#: demo/apps/demo-clock.c:244 demo/apps/demo-messages.c:567
+#: demo/demo-contacts.c:546 demo/demo-contacts.c:613
+#: demo/demo-message-list.c:182 demo/demo-message-list.c:265
 msgid "_Delete"
 msgstr "_Löschen"
 
-#: demo/apps/demo-clock.c:327
+#: demo/apps/demo-clock.c:329
 #, c-format
 msgid "Alarm %02d:%02d deleted"
 msgstr "Wecker %02d:%02d gelöscht"
 
-#: demo/apps/demo-clock.c:329
+#: demo/apps/demo-clock.c:331
 #, c-format
 msgid "%d alarm deleted"
 msgid_plural "%d alarms deleted"
 msgstr[0] "%d Wecker gelöscht"
 msgstr[1] "%d Wecker gelöscht"
 
-#: demo/apps/demo-clock.c:336 demo/apps/demo-messages.c:722
-#: demo/demo-contacts.c:151 demo/priel-demo-window.c:470
+#: demo/apps/demo-clock.c:338 demo/apps/demo-messages.c:723
+#: demo/demo-contacts.c:152 demo/priel-demo-window.c:471
 msgid "_Undo"
 msgstr "_Rückgängig"
 
-#: demo/apps/demo-clock.c:453
+#: demo/apps/demo-clock.c:421
 msgid "Alarm"
 msgstr "Wecker"
 
-#: demo/apps/demo-clock.c:474 demo/apps/demo-clock.c:1021
+#: demo/apps/demo-clock.c:442 demo/apps/demo-clock.c:976
 msgid "New Alarm"
 msgstr "Neuer Wecker"
 
-#: demo/apps/demo-clock.c:494
+#: demo/apps/demo-clock.c:454
 msgid "Name"
 msgstr "Name"
 
-#: demo/apps/demo-clock.c:501
+#: demo/apps/demo-clock.c:461
 msgid "_Add Alarm"
 msgstr "Wecker _hinzufügen"
 
-#: demo/apps/demo-clock.c:527
+#: demo/apps/demo-clock.c:487
 msgid "Work"
 msgstr "Arbeit"
 
-#: demo/apps/demo-clock.c:528
+#: demo/apps/demo-clock.c:488
 msgid "Weekend"
 msgstr "Wochenende"
 
-#: demo/apps/demo-clock.c:529
+#: demo/apps/demo-clock.c:489
 msgid "Bedtime"
 msgstr "Schlafenszeit"
 
-#: demo/apps/demo-clock.c:569 demo/demo-contact.c:223
+#: demo/apps/demo-clock.c:529 demo/demo-contact.c:223
 msgid "Today"
 msgstr "Heute"
 
-#: demo/apps/demo-clock.c:574
+#: demo/apps/demo-clock.c:534
 msgid "Tomorrow"
 msgstr "Morgen"
 
-#: demo/apps/demo-clock.c:576 demo/demo-contact.c:223
+#: demo/apps/demo-clock.c:536 demo/demo-contact.c:223
 msgid "Yesterday"
 msgstr "Gestern"
 
-#: demo/apps/demo-clock.c:578
+#: demo/apps/demo-clock.c:538
 #, c-format
 msgid "%s, same time"
 msgstr "%s, gleiche Zeit"
 
-#: demo/apps/demo-clock.c:602
+#: demo/apps/demo-clock.c:562
 msgid "Local time"
 msgstr "Ortszeit"
 
-#: demo/apps/demo-clock.c:603
+#: demo/apps/demo-clock.c:563
 msgid "Leeuwarden"
 msgstr "Leeuwarden"
 
-#: demo/apps/demo-clock.c:604
+#: demo/apps/demo-clock.c:564
 msgid "Reykjavik"
 msgstr "Reykjavík"
 
-#: demo/apps/demo-clock.c:605
+#: demo/apps/demo-clock.c:565
 msgid "New York"
 msgstr "New York"
 
-#: demo/apps/demo-clock.c:606
+#: demo/apps/demo-clock.c:566
 msgid "Los Angeles"
 msgstr "Los Angeles"
 
-#: demo/apps/demo-clock.c:607
+#: demo/apps/demo-clock.c:567
 msgid "Mumbai"
 msgstr "Mumbai"
 
-#: demo/apps/demo-clock.c:608
+#: demo/apps/demo-clock.c:568
 msgid "Tokyo"
 msgstr "Tokio"
 
-#: demo/apps/demo-clock.c:609
+#: demo/apps/demo-clock.c:569
 msgid "Sydney"
 msgstr "Sydney"
 
-#: demo/apps/demo-clock.c:664 demo/apps/demo-clock.c:714
-#: demo/apps/demo-clock.c:767 demo/apps/demo-clock.c:818
-#: demo/apps/demo-clock.c:887
+#: demo/apps/demo-clock.c:624 demo/apps/demo-clock.c:671
+#: demo/apps/demo-clock.c:720 demo/apps/demo-clock.c:773
+#: demo/apps/demo-clock.c:842
 msgid "Start"
 msgstr "Start"
 
-#: demo/apps/demo-clock.c:666
+#: demo/apps/demo-clock.c:626
 msgid "Timer finished"
 msgstr "Timer abgelaufen"
 
-#: demo/apps/demo-clock.c:685 demo/apps/demo-clock.c:817
+#: demo/apps/demo-clock.c:645 demo/apps/demo-clock.c:772
 msgid "Resume"
 msgstr "Fortsetzen"
 
-#: demo/apps/demo-clock.c:694
+#: demo/apps/demo-clock.c:651
 msgid "Set a time first"
 msgstr "Zuerst eine Zeit einstellen"
 
-#: demo/apps/demo-clock.c:703 demo/apps/demo-clock.c:817
+#: demo/apps/demo-clock.c:660 demo/apps/demo-clock.c:772
 msgid "Pause"
 msgstr "Pause"
 
-#: demo/apps/demo-clock.c:764 demo/apps/demo-clock.c:820
-#: demo/apps/demo-clock.c:884
+#: demo/apps/demo-clock.c:717 demo/apps/demo-clock.c:775
+#: demo/apps/demo-clock.c:839
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: demo/apps/demo-clock.c:820
+#: demo/apps/demo-clock.c:775
 msgid "Lap"
 msgstr "Runde"
 
-#: demo/apps/demo-clock.c:844
+#: demo/apps/demo-clock.c:799
 #, c-format
 msgid "Lap %u"
 msgstr "Runde %u"
 
-#: demo/apps/demo-clock.c:980 demo/apps/demo-settings.c:493
+#: demo/apps/demo-clock.c:935 demo/apps/demo-settings.c:494
 msgid "Alarms"
 msgstr "Wecker"
 
-#: demo/apps/demo-clock.c:981
+#: demo/apps/demo-clock.c:936
 msgid "World"
 msgstr "Welt"
 
-#: demo/apps/demo-clock.c:982
+#: demo/apps/demo-clock.c:937
 msgid "Timer"
 msgstr "Timer"
 
-#: demo/apps/demo-clock.c:983
+#: demo/apps/demo-clock.c:938
 msgid "Stopwatch"
 msgstr "Stoppuhr"
 
-#: demo/apps/demo-clock.c:996 demo/apps/demo-clock.c:1014
-#: demo/apps/demo-settings.c:521 demo/demo-apps.c:27
+#: demo/apps/demo-clock.c:951 demo/apps/demo-clock.c:969
+#: demo/apps/demo-settings.c:522 demo/demo-apps.c:27
 msgid "Clock"
 msgstr "Uhr"
 
@@ -208,8 +208,8 @@ msgstr "Anhängen"
 msgid "Emoji"
 msgstr "Emoji"
 
-#: demo/apps/demo-filter-chip.c:33 demo/apps/demo-messages.c:1174
-#: demo/demo-message-list.c:118
+#: demo/apps/demo-filter-chip.c:33 demo/apps/demo-messages.c:1176
+#: demo/demo-message-list.c:119
 msgid "Unread"
 msgstr "Ungelesen"
 
@@ -229,7 +229,7 @@ msgstr "Mit Anhängen"
 msgid "This week"
 msgstr "Diese Woche"
 
-#: demo/apps/demo-filter-chip.c:38 demo/apps/demo-messages.c:1174
+#: demo/apps/demo-filter-chip.c:38 demo/apps/demo-messages.c:1176
 msgid "Archived"
 msgstr "Archiviert"
 
@@ -249,203 +249,203 @@ msgstr "Umbrechend"
 msgid "Scrolling"
 msgstr "Scrollend"
 
-#: demo/apps/demo-messages.c:94
+#: demo/apps/demo-messages.c:95
 msgid "Are you coming to the harbour later?"
 msgstr "Kommst du später zum Hafen?"
 
-#: demo/apps/demo-messages.c:95
+#: demo/apps/demo-messages.c:96
 msgid "The tide is out until six."
 msgstr "Bis sechs ist Niedrigwasser."
 
-#: demo/apps/demo-messages.c:96
+#: demo/apps/demo-messages.c:97
 msgid "I saved you a seat."
 msgstr "Ich habe dir einen Platz freigehalten."
 
-#: demo/apps/demo-messages.c:97
+#: demo/apps/demo-messages.c:98
 msgid "Did you see the photos?"
 msgstr "Hast du die Fotos gesehen?"
 
-#: demo/apps/demo-messages.c:98
+#: demo/apps/demo-messages.c:99
 msgid "Bring the blue rope, please."
 msgstr "Bring bitte das blaue Seil mit."
 
-#: demo/apps/demo-messages.c:99
+#: demo/apps/demo-messages.c:100
 msgid "Thanks, that helps a lot!"
 msgstr "Danke, das hilft mir sehr!"
 
-#: demo/apps/demo-messages.c:103
+#: demo/apps/demo-messages.c:104
 msgid "Yes, I’ll be there at five."
 msgstr "Ja, ich bin um fünf da."
 
-#: demo/apps/demo-messages.c:104
+#: demo/apps/demo-messages.c:105
 msgid "Great, then I’ll walk."
 msgstr "Prima, dann gehe ich zu Fuß."
 
-#: demo/apps/demo-messages.c:105
+#: demo/apps/demo-messages.c:106
 msgid "Not yet, send them over."
 msgstr "Noch nicht, schick sie rüber."
 
-#: demo/apps/demo-messages.c:106
+#: demo/apps/demo-messages.c:107
 msgid "Will do."
 msgstr "Mach ich."
 
-#: demo/apps/demo-messages.c:107
+#: demo/apps/demo-messages.c:108
 msgid "Sounds good, see you soon."
 msgstr "Klingt gut, bis gleich."
 
-#: demo/apps/demo-messages.c:108
+#: demo/apps/demo-messages.c:109
 msgid "Haha, of course."
 msgstr "Haha, na klar."
 
-#: demo/apps/demo-messages.c:119
+#: demo/apps/demo-messages.c:120
 msgctxt "conversation time"
 msgid "10:42"
 msgstr "10:42"
 
-#: demo/apps/demo-messages.c:120
+#: demo/apps/demo-messages.c:121
 msgctxt "conversation time"
 msgid "09:15"
 msgstr "09:15"
 
-#: demo/apps/demo-messages.c:121 demo/apps/demo-messages.c:122
+#: demo/apps/demo-messages.c:122 demo/apps/demo-messages.c:123
 msgctxt "conversation time"
 msgid "Yesterday"
 msgstr "Gestern"
 
-#: demo/apps/demo-messages.c:123
+#: demo/apps/demo-messages.c:124
 msgctxt "conversation time"
 msgid "Mon"
 msgstr "Mo."
 
-#: demo/apps/demo-messages.c:124
+#: demo/apps/demo-messages.c:125
 msgctxt "conversation time"
 msgid "Sun"
 msgstr "So."
 
-#: demo/apps/demo-messages.c:125
+#: demo/apps/demo-messages.c:126
 msgctxt "conversation time"
 msgid "5 Nov"
 msgstr "5. Nov."
 
-#: demo/apps/demo-messages.c:190 demo/apps/demo-messages.c:486
+#: demo/apps/demo-messages.c:191 demo/apps/demo-messages.c:487
 msgctxt "conversation time"
 msgid "Now"
 msgstr "Jetzt"
 
-#: demo/apps/demo-messages.c:565
+#: demo/apps/demo-messages.c:566
 msgid "_Copy"
 msgstr "_Kopieren"
 
-#: demo/apps/demo-messages.c:636 demo/apps/demo-messages.c:638
-#: demo/demo-contacts.c:300 src/priel-message-entry.c:158
-#: src/priel-message-entry.c:569 src/priel-message-entry.c:579
+#: demo/apps/demo-messages.c:637 demo/apps/demo-messages.c:639
+#: demo/demo-contacts.c:301 src/priel-message-entry.c:160
+#: src/priel-message-entry.c:573 src/priel-message-entry.c:583
 msgid "Message"
 msgstr "Nachricht"
 
-#: demo/apps/demo-messages.c:643 src/priel-composer-bar.c:345
-#: src/priel-composer-bar.c:490
+#: demo/apps/demo-messages.c:644 src/priel-composer-bar.c:544
+#: src/priel-composer-bar.c:712
 msgid "Send"
 msgstr "Senden"
 
-#: demo/apps/demo-messages.c:715
+#: demo/apps/demo-messages.c:716
 #, c-format
 msgid "‘%s’ archived"
 msgstr "‘%s’ archiviert"
 
-#: demo/apps/demo-messages.c:717
+#: demo/apps/demo-messages.c:718
 #, c-format
 msgid "%d conversation archived"
 msgid_plural "%d conversations archived"
 msgstr[0] "%d Unterhaltung archiviert"
 msgstr[1] "%d Unterhaltungen archiviert"
 
-#: demo/apps/demo-messages.c:777 demo/apps/demo-photos.c:1320
-#: demo/demo-contacts.c:357
+#: demo/apps/demo-messages.c:778 demo/apps/demo-photos.c:678
+#: demo/demo-contacts.c:358
 #, c-format
 msgid "%d selected"
 msgid_plural "%d selected"
 msgstr[0] "%d ausgewählt"
 msgstr[1] "%d ausgewählt"
 
-#: demo/apps/demo-messages.c:780
+#: demo/apps/demo-messages.c:781
 msgid "Select Conversations"
 msgstr "Unterhaltungen auswählen"
 
-#: demo/apps/demo-messages.c:887 demo/demo-message-list.c:125
-#: demo/demo-message-list.c:179 demo/demo-message-list.c:260
+#: demo/apps/demo-messages.c:888 demo/demo-message-list.c:126
+#: demo/demo-message-list.c:180 demo/demo-message-list.c:261
 msgid "Mark as _Read"
 msgstr "Als _gelesen markieren"
 
-#: demo/apps/demo-messages.c:887 demo/demo-message-list.c:125
-#: demo/demo-message-list.c:179
+#: demo/apps/demo-messages.c:888 demo/demo-message-list.c:126
+#: demo/demo-message-list.c:180
 msgid "Mark as _Unread"
 msgstr "Als _ungelesen markieren"
 
-#: demo/apps/demo-messages.c:888 demo/demo-contacts.c:515
+#: demo/apps/demo-messages.c:889 demo/demo-contacts.c:545
 msgid "_Select"
 msgstr "_Auswählen"
 
-#: demo/apps/demo-messages.c:889 demo/apps/demo-messages.c:949
+#: demo/apps/demo-messages.c:890 demo/apps/demo-messages.c:950
 msgid "_Archive"
 msgstr "_Archivieren"
 
-#: demo/apps/demo-messages.c:944
+#: demo/apps/demo-messages.c:945
 msgid "_Read"
 msgstr "_Gelesen"
 
-#: demo/apps/demo-messages.c:1051 demo/apps/demo-messages.c:1181
-#: demo/apps/demo-messages.c:1265 demo/apps/demo-messages.c:1306
-#: demo/apps/demo-settings.c:520 demo/demo-apps.c:31 demo/main.c:119
+#: demo/apps/demo-messages.c:1053 demo/apps/demo-messages.c:1183
+#: demo/apps/demo-messages.c:1267 demo/apps/demo-messages.c:1308
+#: demo/apps/demo-settings.c:521 demo/demo-apps.c:31 demo/main.c:119
 msgid "Messages"
 msgstr "Nachrichten"
 
-#: demo/apps/demo-messages.c:1064
+#: demo/apps/demo-messages.c:1066
 msgctxt "conversation section"
 msgid "Today"
 msgstr "Heute"
 
-#: demo/apps/demo-messages.c:1067
+#: demo/apps/demo-messages.c:1069
 msgctxt "conversation section"
 msgid "Yesterday"
 msgstr "Gestern"
 
-#: demo/apps/demo-messages.c:1070
+#: demo/apps/demo-messages.c:1072
 msgctxt "conversation section"
 msgid "Earlier"
 msgstr "Früher"
 
-#: demo/apps/demo-messages.c:1174
+#: demo/apps/demo-messages.c:1176
 msgid "Inbox"
 msgstr "Posteingang"
 
-#: demo/apps/demo-messages.c:1315 demo/apps/demo-settings.c:271
-#: demo/apps/demo-settings.c:283 demo/apps/demo-settings.c:549
-#: demo/demo-contacts.c:1038
+#: demo/apps/demo-messages.c:1317 demo/apps/demo-settings.c:272
+#: demo/apps/demo-settings.c:284 demo/apps/demo-settings.c:550
+#: demo/demo-contacts.c:1077
 msgid "_Cancel"
 msgstr "A_bbrechen"
 
-#: demo/apps/demo-messages.c:1321 demo/apps/demo-messages.c:1322
+#: demo/apps/demo-messages.c:1323 demo/apps/demo-messages.c:1324
 msgid "Toggle Sidebar"
 msgstr "Seitenleiste umschalten"
 
-#: demo/apps/demo-messages.c:1325
+#: demo/apps/demo-messages.c:1327
 msgid "Archive"
 msgstr "Archivieren"
 
-#: demo/apps/demo-settings.c:219
+#: demo/apps/demo-settings.c:220
 msgid "Off"
 msgstr "Aus"
 
-#: demo/apps/demo-settings.c:222
+#: demo/apps/demo-settings.c:223
 msgid "Not connected"
 msgstr "Nicht verbunden"
 
-#: demo/apps/demo-settings.c:269
+#: demo/apps/demo-settings.c:270
 #, c-format
 msgid "Forget “%s”?"
 msgstr "„%s“ vergessen?"
 
-#: demo/apps/demo-settings.c:270
+#: demo/apps/demo-settings.c:271
 msgid ""
 "The password is deleted and the phone does not join this network again by "
 "itself."
@@ -453,249 +453,249 @@ msgstr ""
 "Das Passwort wird gelöscht und das Telefon verbindet sich nicht mehr von "
 "selbst mit diesem Netzwerk."
 
-#: demo/apps/demo-settings.c:271
+#: demo/apps/demo-settings.c:272
 msgid "_Forget"
 msgstr "_Vergessen"
 
-#: demo/apps/demo-settings.c:274
+#: demo/apps/demo-settings.c:275
 #, c-format
 msgid "Join “%s”?"
 msgstr "„%s“ beitreten?"
 
-#: demo/apps/demo-settings.c:275
+#: demo/apps/demo-settings.c:276
 msgid "This network needs a password."
 msgstr "Dieses Netzwerk braucht ein Passwort."
 
-#: demo/apps/demo-settings.c:280
+#: demo/apps/demo-settings.c:281
 msgid "Password"
 msgstr "Passwort"
 
-#: demo/apps/demo-settings.c:283
+#: demo/apps/demo-settings.c:284
 msgid "_Join"
 msgstr "_Beitreten"
 
-#: demo/apps/demo-settings.c:304
+#: demo/apps/demo-settings.c:305
 msgid "Connected"
 msgstr "Verbunden"
 
-#: demo/apps/demo-settings.c:374 demo/apps/demo-settings.c:387
-#: demo/apps/demo-settings.c:641
+#: demo/apps/demo-settings.c:375 demo/apps/demo-settings.c:388
+#: demo/apps/demo-settings.c:642
 msgid "Wi-Fi"
 msgstr "WLAN"
 
-#: demo/apps/demo-settings.c:375
+#: demo/apps/demo-settings.c:376
 msgid "Visible Networks"
 msgstr "Sichtbare Netzwerke"
 
-#: demo/apps/demo-settings.c:381
+#: demo/apps/demo-settings.c:382
 msgid "Pull the list down to look for networks"
 msgstr "Die Liste nach unten ziehen, um nach Netzwerken zu suchen"
 
-#: demo/apps/demo-settings.c:451
+#: demo/apps/demo-settings.c:452
 msgid "Style"
 msgstr "Stil"
 
-#: demo/apps/demo-settings.c:453
+#: demo/apps/demo-settings.c:454
 msgid "Default"
 msgstr "Standard"
 
-#: demo/apps/demo-settings.c:454
+#: demo/apps/demo-settings.c:455
 msgid "Light"
 msgstr "Hell"
 
-#: demo/apps/demo-settings.c:455
+#: demo/apps/demo-settings.c:456
 msgid "Dark"
 msgstr "Dunkel"
 
-#: demo/apps/demo-settings.c:466
+#: demo/apps/demo-settings.c:467
 msgid "Screen"
 msgstr "Bildschirm"
 
-#: demo/apps/demo-settings.c:467
+#: demo/apps/demo-settings.c:468
 msgid "Brightness"
 msgstr "Helligkeit"
 
-#: demo/apps/demo-settings.c:468
+#: demo/apps/demo-settings.c:469
 msgid "Adaptive Brightness"
 msgstr "Automatische Helligkeit"
 
-#: demo/apps/demo-settings.c:468
+#: demo/apps/demo-settings.c:469
 msgid "Follow the light around the phone"
 msgstr "Folgt dem Licht um das Telefon"
 
-#: demo/apps/demo-settings.c:470
+#: demo/apps/demo-settings.c:471
 msgid "Screen Off After"
 msgstr "Bildschirm aus nach"
 
-#: demo/apps/demo-settings.c:471
+#: demo/apps/demo-settings.c:472
 msgid "Seconds without a touch"
 msgstr "Sekunden ohne Berührung"
 
-#: demo/apps/demo-settings.c:475 demo/apps/demo-settings.c:476
+#: demo/apps/demo-settings.c:476 demo/apps/demo-settings.c:477
 msgid "Night Light"
 msgstr "Nachtlicht"
 
-#: demo/apps/demo-settings.c:476
+#: demo/apps/demo-settings.c:477
 msgid "Warmer colours after sunset"
 msgstr "Wärmere Farben nach Sonnenuntergang"
 
-#: demo/apps/demo-settings.c:478 demo/apps/demo-settings.c:642
+#: demo/apps/demo-settings.c:479 demo/apps/demo-settings.c:643
 msgid "Display"
 msgstr "Anzeige"
 
-#: demo/apps/demo-settings.c:487
+#: demo/apps/demo-settings.c:488
 msgid "Tide"
 msgstr "Gezeiten"
 
-#: demo/apps/demo-settings.c:487
+#: demo/apps/demo-settings.c:488
 msgid "Foghorn"
 msgstr "Nebelhorn"
 
-#: demo/apps/demo-settings.c:487
+#: demo/apps/demo-settings.c:488
 msgid "Gull"
 msgstr "Möwe"
 
-#: demo/apps/demo-settings.c:487
+#: demo/apps/demo-settings.c:488
 msgid "Lighthouse"
 msgstr "Leuchtturm"
 
-#: demo/apps/demo-settings.c:490
+#: demo/apps/demo-settings.c:491
 msgid "Volume"
 msgstr "Lautstärke"
 
-#: demo/apps/demo-settings.c:491
+#: demo/apps/demo-settings.c:492
 msgid "Media"
 msgstr "Medien"
 
-#: demo/apps/demo-settings.c:492 demo/apps/demo-settings.c:499
+#: demo/apps/demo-settings.c:493 demo/apps/demo-settings.c:500
 msgid "Ringtone"
 msgstr "Klingelton"
 
-#: demo/apps/demo-settings.c:495
+#: demo/apps/demo-settings.c:496
 msgid "Ringing"
 msgstr "Klingeln"
 
-#: demo/apps/demo-settings.c:503
+#: demo/apps/demo-settings.c:504
 msgid "Vibrate When Ringing"
 msgstr "Beim Klingeln vibrieren"
 
-#: demo/apps/demo-settings.c:504
+#: demo/apps/demo-settings.c:505
 msgid "Touch Sounds"
 msgstr "Tastentöne"
 
-#: demo/apps/demo-settings.c:506 demo/apps/demo-settings.c:643
+#: demo/apps/demo-settings.c:507 demo/apps/demo-settings.c:644
 msgid "Sound"
 msgstr "Ton"
 
-#: demo/apps/demo-settings.c:515
+#: demo/apps/demo-settings.c:516
 msgid "Do Not Disturb"
 msgstr "Nicht stören"
 
-#: demo/apps/demo-settings.c:515
+#: demo/apps/demo-settings.c:516
 msgid "Hide banners and stay silent"
 msgstr "Banner ausblenden und stumm bleiben"
 
-#: demo/apps/demo-settings.c:516
+#: demo/apps/demo-settings.c:517
 msgid "Lock Screen"
 msgstr "Sperrbildschirm"
 
-#: demo/apps/demo-settings.c:517
+#: demo/apps/demo-settings.c:518
 msgid "Show Notifications"
 msgstr "Benachrichtigungen anzeigen"
 
-#: demo/apps/demo-settings.c:518
+#: demo/apps/demo-settings.c:519
 msgid "Show Message Text"
 msgstr "Nachrichtentext anzeigen"
 
-#: demo/apps/demo-settings.c:518
+#: demo/apps/demo-settings.c:519
 msgid "Otherwise only the sender is shown"
 msgstr "Sonst wird nur der Absender angezeigt"
 
-#: demo/apps/demo-settings.c:519
+#: demo/apps/demo-settings.c:520
 msgid "Apps"
 msgstr "Apps"
 
-#: demo/apps/demo-settings.c:521
+#: demo/apps/demo-settings.c:522
 msgid "Alarms always ring"
 msgstr "Wecker klingeln immer"
 
 #. The header bar: the title and, in selection mode, the count.
-#: demo/apps/demo-settings.c:522 demo/demo-apps.c:25 demo/demo-contacts.c:691
-#: demo/demo-contacts.c:944 demo/demo-contacts.c:1022
+#: demo/apps/demo-settings.c:523 demo/demo-apps.c:25 demo/demo-contacts.c:728
+#: demo/demo-contacts.c:983 demo/demo-contacts.c:1061
 msgid "Contacts"
 msgstr "Kontakte"
 
-#: demo/apps/demo-settings.c:524 demo/apps/demo-settings.c:644
+#: demo/apps/demo-settings.c:525 demo/apps/demo-settings.c:645
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: demo/apps/demo-settings.c:540
+#: demo/apps/demo-settings.c:541
 msgid "Settings reset"
 msgstr "Einstellungen zurückgesetzt"
 
-#: demo/apps/demo-settings.c:547
+#: demo/apps/demo-settings.c:548
 msgid "Reset All Settings?"
 msgstr "Alle Einstellungen zurücksetzen?"
 
-#: demo/apps/demo-settings.c:547
+#: demo/apps/demo-settings.c:548
 msgid "Your apps and files stay as they are."
 msgstr "Deine Apps und Dateien bleiben unverändert."
 
-#: demo/apps/demo-settings.c:549
+#: demo/apps/demo-settings.c:550
 msgid "_Reset"
 msgstr "_Zurücksetzen"
 
-#: demo/apps/demo-settings.c:578
+#: demo/apps/demo-settings.c:579
 msgid "Device Name"
 msgstr "Gerätename"
 
-#: demo/apps/demo-settings.c:583
+#: demo/apps/demo-settings.c:584
 msgid "System"
 msgstr "System"
 
-#: demo/apps/demo-settings.c:584
+#: demo/apps/demo-settings.c:585
 msgid "Operating System"
 msgstr "Betriebssystem"
 
-#: demo/apps/demo-settings.c:585
+#: demo/apps/demo-settings.c:586
 msgid "Toolkit"
 msgstr "Toolkit"
 
-#: demo/apps/demo-settings.c:586
+#: demo/apps/demo-settings.c:587
 msgid "Memory"
 msgstr "Arbeitsspeicher"
 
-#: demo/apps/demo-settings.c:587
+#: demo/apps/demo-settings.c:588
 msgid "Storage"
 msgstr "Speicher"
 
-#: demo/apps/demo-settings.c:589
+#: demo/apps/demo-settings.c:590
 msgid "_Reset Settings…"
 msgstr "Einstellungen _zurücksetzen …"
 
-#: demo/apps/demo-settings.c:596 demo/apps/demo-settings.c:645
+#: demo/apps/demo-settings.c:597 demo/apps/demo-settings.c:646
 msgid "About"
 msgstr "Info"
 
-#: demo/apps/demo-settings.c:642
+#: demo/apps/demo-settings.c:643
 msgid "Style, brightness, screen timeout"
 msgstr "Stil, Helligkeit, Bildschirmzeit"
 
-#: demo/apps/demo-settings.c:643
+#: demo/apps/demo-settings.c:644
 msgid "Volume and ringtone"
 msgstr "Lautstärke und Klingelton"
 
-#: demo/apps/demo-settings.c:644
+#: demo/apps/demo-settings.c:645
 msgid "Do not disturb, lock screen"
 msgstr "Nicht stören, Sperrbildschirm"
 
-#: demo/apps/demo-settings.c:645
+#: demo/apps/demo-settings.c:646
 msgid "Device name and system"
 msgstr "Gerätename und System"
 
 #. The clamp's own margin already insets it: the title lines up with the edge of the list.
-#: demo/apps/demo-settings.c:651 demo/apps/demo-settings.c:717
-#: demo/apps/demo-settings.c:723 demo/demo-apps.c:29
+#: demo/apps/demo-settings.c:652 demo/apps/demo-settings.c:718
+#: demo/apps/demo-settings.c:724 demo/demo-apps.c:29
 msgid "Settings"
 msgstr "Einstellungen"
 
@@ -952,65 +952,38 @@ msgctxt "message date"
 msgid "%-e %b %Y"
 msgstr "%-e. %b %Y"
 
-#: demo/apps/demo-photos.c:1267
+#: demo/apps/demo-photos.c:625
 #, c-format
 msgid "Photo %d"
 msgstr "Foto %d"
 
-#: demo/apps/demo-photos.c:1323 demo/apps/demo-photos.c:1728
+#: demo/apps/demo-photos.c:681 demo/apps/demo-photos.c:1022
 msgid "Select Photos"
 msgstr "Fotos auswählen"
 
-#: demo/apps/demo-photos.c:1382
+#: demo/apps/demo-photos.c:751
 #, c-format
 msgid "%d photo deleted"
 msgid_plural "%d photos deleted"
 msgstr[0] "%d Foto gelöscht"
 msgstr[1] "%d Fotos gelöscht"
 
-#: demo/apps/demo-photos.c:1393 demo/main.c:103
+#: demo/apps/demo-photos.c:762 demo/main.c:103
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: demo/apps/demo-photos.c:1419
-#, c-format
-msgid "%u of %u"
-msgstr "%u von %u"
-
-#: src/priel-media-viewer.c
-msgid "Media viewer"
-msgstr "Medienbetrachter"
-
-#: src/priel-media-viewer.c
-msgid "Zoom In"
-msgstr "Vergrößern"
-
-#: src/priel-media-viewer.c
-msgid "Zoom Out"
-msgstr "Verkleinern"
-
-#: src/priel-media-viewer.c
-#, c-format
-msgid "Zoom %d %%"
-msgstr "Zoom %d %%"
-
-#: demo/apps/demo-photos.c:1652 demo/apps/demo-photos.c:1726
-#: demo/apps/demo-photos.c:1789 demo/demo-apps.c:33
+#: demo/apps/demo-photos.c:947 demo/apps/demo-photos.c:1020
+#: demo/apps/demo-photos.c:1062 demo/demo-apps.c:33
 msgid "Photos"
 msgstr "Fotos"
 
-#: demo/apps/demo-photos.c:1731
+#: demo/apps/demo-photos.c:1025
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: demo/apps/demo-photos.c:1733 demo/demo-contacts.c:1043
+#: demo/apps/demo-photos.c:1027 demo/demo-contacts.c:1082
 msgid "Delete"
 msgstr "Löschen"
-
-#: demo/apps/demo-photos.c:1762 src/priel-adaptive-pane.c:758
-#: src/priel-adaptive-pane.c:759
-msgid "Close"
-msgstr "Schließen"
 
 #: demo/demo-apps.c:25
 msgid "People, favourites and recent calls"
@@ -1064,106 +1037,106 @@ msgstr "Samstag"
 msgid "Friday"
 msgstr "Freitag"
 
-#: demo/demo-contacts.c:141 demo/priel-demo-window.c:462
+#: demo/demo-contacts.c:142 demo/priel-demo-window.c:463
 #, c-format
 msgid "‘%s’ deleted"
 msgstr "„%s“ gelöscht"
 
-#: demo/demo-contacts.c:143
+#: demo/demo-contacts.c:144
 #, c-format
 msgid "%d contact deleted"
 msgid_plural "%d contacts deleted"
 msgstr[0] "%d Kontakt gelöscht"
 msgstr[1] "%d Kontakte gelöscht"
 
-#: demo/demo-contacts.c:215 demo/demo-contacts.c:441
+#: demo/demo-contacts.c:216 demo/demo-contacts.c:438
 #, c-format
 msgid "Calling %s…"
 msgstr "%s wird angerufen …"
 
-#: demo/demo-contacts.c:225 demo/demo-contacts.c:456
+#: demo/demo-contacts.c:226 demo/demo-contacts.c:463
 #, c-format
 msgid "Writing to %s…"
 msgstr "Nachricht an %s …"
 
-#: demo/demo-contacts.c:238
+#: demo/demo-contacts.c:239
 msgid "Favourite"
 msgstr "Favorit"
 
-#: demo/demo-contacts.c:238
+#: demo/demo-contacts.c:239
 msgid "Add to Favourites"
 msgstr "Zu Favoriten hinzufügen"
 
-#: demo/demo-contacts.c:298
+#: demo/demo-contacts.c:299
 msgid "Call"
 msgstr "Anrufen"
 
-#: demo/demo-contacts.c:360
+#: demo/demo-contacts.c:361
 msgid "Select Contacts"
 msgstr "Kontakte auswählen"
 
-#: demo/demo-contacts.c:511 demo/demo-contacts.c:578
+#: demo/demo-contacts.c:541 demo/demo-contacts.c:608
 msgid "_Call"
 msgstr "_Anrufen"
 
-#: demo/demo-contacts.c:512
+#: demo/demo-contacts.c:542
 msgid "_Message"
 msgstr "_Nachricht"
 
-#: demo/demo-contacts.c:513
+#: demo/demo-contacts.c:543
 msgid "Remove from _Favourites"
 msgstr "Aus den _Favoriten entfernen"
 
-#: demo/demo-contacts.c:513
+#: demo/demo-contacts.c:543
 msgid "Add to _Favourites"
 msgstr "Zu den _Favoriten hinzufügen"
 
-#: demo/demo-contacts.c:905 demo/priel-demo-window.ui:8
+#: demo/demo-contacts.c:942 demo/priel-demo-window.ui:8
 msgid "_Record Measurements"
 msgstr "_Messung aufzeichnen"
 
-#: demo/demo-contacts.c:906 demo/priel-demo-window.ui:12
+#: demo/demo-contacts.c:943 demo/priel-demo-window.ui:12
 msgid "_Inspector"
 msgstr "I_nspektor"
 
-#: demo/demo-contacts.c:907 demo/priel-demo-window.ui:16
+#: demo/demo-contacts.c:944 demo/priel-demo-window.ui:16
 msgid "A_daptive Preview"
 msgstr "A_daptive Vorschau"
 
-#: demo/demo-contacts.c:908 demo/demo-home.c:38 demo/priel-demo-window.ui:22
+#: demo/demo-contacts.c:945 demo/demo-home.c:38 demo/priel-demo-window.ui:22
 msgid "_Preferences"
 msgstr "_Einstellungen"
 
-#: demo/demo-contacts.c:909 demo/demo-home.c:39 demo/priel-demo-window.ui:26
+#: demo/demo-contacts.c:946 demo/demo-home.c:39 demo/priel-demo-window.ui:26
 msgid "_Keyboard Shortcuts"
 msgstr "_Tastenkürzel"
 
-#: demo/demo-contacts.c:910 demo/demo-home.c:40 demo/priel-demo-window.ui:30
+#: demo/demo-contacts.c:947 demo/demo-home.c:40 demo/priel-demo-window.ui:30
 msgid "_About Priel Demo"
 msgstr "_Info zu Priel Demo"
 
-#: demo/demo-contacts.c:988
+#: demo/demo-contacts.c:1027
 msgid "All"
 msgstr "Alle"
 
-#: demo/demo-contacts.c:989
+#: demo/demo-contacts.c:1028
 msgid "Favourites"
 msgstr "Favoriten"
 
-#: demo/demo-contacts.c:990
+#: demo/demo-contacts.c:1029
 msgid "Recent"
 msgstr "Anrufe"
 
-#: demo/demo-contacts.c:1052 demo/demo-home.c:63 demo/main.c:92
+#: demo/demo-contacts.c:1091 demo/demo-home.c:63 demo/main.c:92
 #: demo/priel-demo-window.ui:72
 msgid "Main Menu"
 msgstr "Hauptmenü"
 
-#: demo/demo-contacts.c:1057
+#: demo/demo-contacts.c:1096
 msgid "Search"
 msgstr "Suchen"
 
-#: demo/demo-contacts.c:1062
+#: demo/demo-contacts.c:1101
 msgid "Search contacts"
 msgstr "Kontakte suchen"
 
@@ -1177,11 +1150,11 @@ msgstr ""
 msgid "Index"
 msgstr "Register"
 
-#: demo/demo-message-list.c:180
+#: demo/demo-message-list.c:181
 msgid "_Copy Subject"
 msgstr "Betreff _kopieren"
 
-#: demo/demo-message-list.c:224
+#: demo/demo-message-list.c:225
 msgid "Subject copied"
 msgstr "Betreff kopiert"
 
@@ -1341,7 +1314,7 @@ msgstr "Touch-Aufzeichnung <trace> abspielen, dann beenden"
 msgid "Things to Try"
 msgstr "Zum Ausprobieren"
 
-#: demo/main.c:93 demo/priel-demo-window.c:1035
+#: demo/main.c:93 demo/priel-demo-window.c:1044
 msgid "Preferences"
 msgstr "Einstellungen"
 
@@ -1381,82 +1354,82 @@ msgstr "Aktualisieren"
 msgid "General"
 msgstr "Allgemein"
 
-#: demo/priel-demo-window.c:393
+#: demo/priel-demo-window.c:394
 #, c-format
 msgid "%d new message"
 msgid_plural "%d new messages"
 msgstr[0] "%d neue Nachricht"
 msgstr[1] "%d neue Nachrichten"
 
-#: demo/priel-demo-window.c:398
+#: demo/priel-demo-window.c:399
 msgid "No new messages"
 msgstr "Keine neuen Nachrichten"
 
-#: demo/priel-demo-window.c:464
+#: demo/priel-demo-window.c:465
 #, c-format
 msgid "%d message deleted"
 msgid_plural "%d messages deleted"
 msgstr[0] "%d Nachricht gelöscht"
 msgstr[1] "%d Nachrichten gelöscht"
 
-#: demo/priel-demo-window.c:624 demo/priel-demo-window.c:818
+#: demo/priel-demo-window.c:625 demo/priel-demo-window.c:827
 msgid "Recording"
 msgstr "Aufzeichnung läuft"
 
-#: demo/priel-demo-window.c:890
+#: demo/priel-demo-window.c:899
 msgid "Recording saved"
 msgstr "Aufzeichnung gespeichert"
 
-#: demo/priel-demo-window.c:892
+#: demo/priel-demo-window.c:901
 msgid "Show in _Files"
 msgstr "In _Dateien anzeigen"
 
-#: demo/priel-demo-window.c:1036
+#: demo/priel-demo-window.c:1045
 msgid "Switched off, a widget is taken out of the list."
 msgstr "Ausgeschaltet wird ein Widget aus der Liste genommen."
 
-#: demo/priel-demo-window.c:1037
+#: demo/priel-demo-window.c:1046
 msgid "Conditions"
 msgstr "Bedingungen"
 
-#: demo/priel-demo-window.c:1041
+#: demo/priel-demo-window.c:1050
 msgid "Swipe Actions"
 msgstr "Wischaktionen"
 
-#: demo/priel-demo-window.c:1042
+#: demo/priel-demo-window.c:1051
 msgid "Pull to Refresh"
 msgstr "Aktualisieren"
 
-#: demo/priel-demo-window.c:1043
+#: demo/priel-demo-window.c:1052
 msgid "Context Menu"
 msgstr "Kontextmenü"
 
-#: demo/priel-demo-window.c:1044
+#: demo/priel-demo-window.c:1053
 msgid "Also the pointer and keyboard path to the swipe actions"
 msgstr "Auch der Weg zu den Wischaktionen mit Zeiger und Tastatur"
 
-#: demo/priel-demo-window.c:1046
+#: demo/priel-demo-window.c:1055
 msgid "Show the Block Catalogue"
 msgstr "Block-Katalog zeigen"
 
-#: demo/priel-demo-window.c:1047
+#: demo/priel-demo-window.c:1056
 msgid "The first demo: one list of messages with every block switchable"
 msgstr ""
 "Die erste Demo: eine Nachrichtenliste, jeder Baustein einzeln schaltbar"
 
-#: demo/priel-demo-window.c:1049
+#: demo/priel-demo-window.c:1058
 msgid "Long List"
 msgstr "Lange Liste"
 
-#: demo/priel-demo-window.c:1049
+#: demo/priel-demo-window.c:1058
 msgid "1,000 messages instead of twelve"
 msgstr "1.000 Nachrichten statt zwölf"
 
-#: demo/priel-demo-window.c:1051
+#: demo/priel-demo-window.c:1060
 msgid "Drag with Mouse"
 msgstr "Mit der Maus ziehen"
 
-#: demo/priel-demo-window.c:1052
+#: demo/priel-demo-window.c:1061
 msgid ""
 "Swipe rows, pull to refresh and drag the list with the mouse. Scrolling "
 "coasts in a simplified way; a touchscreen shows the real feel"
@@ -1464,19 +1437,19 @@ msgstr ""
 "Zeilen wischen, zum Aktualisieren ziehen und die Liste mit der Maus ziehen. "
 "Der Nachlauf ist vereinfacht, das echte Gefühl zeigt ein Touchscreen"
 
-#: demo/priel-demo-window.c:1054
+#: demo/priel-demo-window.c:1063
 msgid "Reduced Motion"
 msgstr "Reduzierte Bewegung"
 
-#: demo/priel-demo-window.c:1054
+#: demo/priel-demo-window.c:1063
 msgid "Follows the system until changed here"
 msgstr "Folgt dem System, bis es hier geändert wird"
 
-#: demo/priel-demo-window.c:1300
+#: demo/priel-demo-window.c:1309
 msgid "Restore Messages"
 msgstr "Nachrichten wiederherstellen"
 
-#: demo/priel-demo-window.c:1306
+#: demo/priel-demo-window.c:1315
 msgid "No Messages"
 msgstr "Keine Nachrichten"
 
@@ -1537,17 +1510,44 @@ msgstr "Dieses Blatt ziehen"
 msgid "Pull it down or flick it away"
 msgstr "Nach unten ziehen oder wegschnippen"
 
+#: src/priel-adaptive-pane.c:817 src/priel-adaptive-pane.c:818
+#: src/priel-media-viewer.c:2518
+msgid "Close"
+msgstr "Schließen"
+
 #: src/priel-filter-chip.c:82
 #, c-format
 msgid "Remove “%s”"
 msgstr "„%s“ entfernen"
 
-#: src/priel-refresh-view.c:236 src/priel-refresh-view.c:992
+#: src/priel-media-viewer.c:696 src/priel-media-viewer.c:712
+#, c-format
+msgid "%u of %u"
+msgstr "%u von %u"
+
+#: src/priel-media-viewer.c:704
+#, c-format
+msgid "Zoom %d %%"
+msgstr "Zoom %d %%"
+
+#: src/priel-media-viewer.c:2504
+msgid "Media viewer"
+msgstr "Medienbetrachter"
+
+#: src/priel-media-viewer.c:2519
+msgid "Zoom Out"
+msgstr "Verkleinern"
+
+#: src/priel-media-viewer.c:2520
+msgid "Zoom In"
+msgstr "Vergrößern"
+
+#: src/priel-refresh-view.c:235 src/priel-refresh-view.c:994
 msgid "Refreshing"
 msgstr "Wird aktualisiert"
 
 #. Translators: Read by screen readers when a list enters selection mode. %u is the number of selected items and can be 0
-#: src/priel-selection-gesture.c:408
+#: src/priel-selection-gesture.c:411
 #, c-format
 msgid "Selection mode, %u item selected"
 msgid_plural "Selection mode, %u items selected"
@@ -1555,7 +1555,7 @@ msgstr[0] "Auswahlmodus, %u Element ausgewählt"
 msgstr[1] "Auswahlmodus, %u Elemente ausgewählt"
 
 #. Translators: Read by screen readers when the number of selected items changes while a list is in selection mode. %u can be 0
-#: src/priel-selection-gesture.c:415
+#: src/priel-selection-gesture.c:418
 #, c-format
 msgid "%u item selected"
 msgid_plural "%u items selected"
@@ -1563,9 +1563,61 @@ msgstr[0] "%u Element ausgewählt"
 msgstr[1] "%u Elemente ausgewählt"
 
 #. Translators: Read by screen readers when a list leaves selection mode
-#: src/priel-selection-gesture.c:420
+#: src/priel-selection-gesture.c:423
 msgid "Selection mode ended"
 msgstr "Auswahlmodus beendet"
+
+#: src/priel-time-picker.c:202
+msgid "Duration"
+msgstr "Dauer"
+
+#: src/priel-time-picker.c:202
+msgid "Time"
+msgstr "Uhrzeit"
+
+#: src/priel-time-picker.c:658
+msgid "Hours"
+msgstr "Stunden"
+
+#: src/priel-time-picker.c:658
+msgid "Minutes"
+msgstr "Minuten"
+
+#: src/priel-time-picker.c:658
+msgid "Seconds"
+msgstr "Sekunden"
+
+#: src/priel-time-picker.c:659
+msgid "Increase Hours"
+msgstr "Stunden erhöhen"
+
+#: src/priel-time-picker.c:659
+msgid "Increase Minutes"
+msgstr "Minuten erhöhen"
+
+#: src/priel-time-picker.c:659
+msgid "Increase Seconds"
+msgstr "Sekunden erhöhen"
+
+#: src/priel-time-picker.c:660
+msgid "Decrease Hours"
+msgstr "Stunden verringern"
+
+#: src/priel-time-picker.c:660
+msgid "Decrease Minutes"
+msgstr "Minuten verringern"
+
+#: src/priel-time-picker.c:660
+msgid "Decrease Seconds"
+msgstr "Sekunden verringern"
+
+#: src/priel-time-picker.c:680
+msgid "AM"
+msgstr "AM"
+
+#: src/priel-time-picker.c:681
+msgid "PM"
+msgstr "PM"
 
 #: src/priel-view-pager.c:393
 #, c-format

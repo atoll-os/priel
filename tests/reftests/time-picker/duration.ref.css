@@ -1,0 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: MIT
+ */
+
+/* docs/design/time-picker.md, "Geometry". .chosen is the number with the focus. */
+.arrows { padding: 0 9px; } /* an entry's */
+.number { font-size: 32pt; font-weight: 300; }
+.chosen { background-color: color-mix(in srgb, var(--accent-bg-color) 30%, transparent); }

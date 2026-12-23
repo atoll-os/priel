@@ -50,7 +50,8 @@ As of 2026-12-23, waves 1 and 2 are done. The next gate is G1, and its script is
 | P26–P29 Curlew | open | G1 (16, 23) |
 | P40, P90–P97 Reminder, Curlew, npm | open | P26 |
 | P30 Messaging showcase | proposal | its developer's yes, P29 |
-| P2: P101–P109 | not phased | P66 accepted |
+| P101, P102 time picker ([spec](../design/time-picker.md)) | built 2026-12-23, ahead of P66 because Clocks waits for it (#22); the date picker is not specified | the roll's feel, on a device |
+| P2: P103–P109 | not phased | P66 accepted |
 | P110 API 0 and the first release | — | P16, P66, Pascal's yes |
 
 ## What this plan decides
