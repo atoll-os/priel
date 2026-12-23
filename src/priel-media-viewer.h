@@ -57,8 +57,8 @@ PRIEL_API void        priel_media_viewer_set_tile_func (PrielMediaViewer        
                                                         PrielMediaViewerTileFunc tile_func,
                                                         gpointer                 user_data,
                                                         GDestroyNotify           user_data_free_func);
-PRIEL_API void        priel_media_viewer_open (PrielMediaViewer *self,
-                                               guint             position);
+PRIEL_API void        priel_media_viewer_open_at (PrielMediaViewer *self,
+                                                  guint             position);
 PRIEL_API void        priel_media_viewer_close (PrielMediaViewer *self);
 PRIEL_API gboolean    priel_media_viewer_get_open (PrielMediaViewer *self);
 PRIEL_API guint       priel_media_viewer_get_position (PrielMediaViewer *self);

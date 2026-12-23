@@ -277,7 +277,7 @@ test_nothing_announced (void)
   fixture_init (&f);
   /* The open */
   priel_media_viewer_set_position (f.viewer, 2);
-  priel_media_viewer_open (f.viewer, 2);
+  priel_media_viewer_open_at (f.viewer, 2);
   settle (&f);
   g_assert_cmpuint (announced.count, ==, 0);
   /* M11 */

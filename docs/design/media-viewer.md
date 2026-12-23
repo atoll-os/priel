@@ -295,7 +295,7 @@ settle covers on it.
 
 | # | Trigger | What moves | From, to | Driver | Clamp | Reduced | Off | A second touch |
 |---|---|---|---|---|---|---|---|---|
-| M1 | `priel_media_viewer_open (self, position)` | `hero`, `reveal` | 0, 0 → 1, 1 | spring, velocity 0 | TRUE | `hero` holds at 1 and `reveal` alone runs 0 → 1: the picture does not travel out of the tile, it appears at its fit rect as the backdrop closes | jumps | M16 |
+| M1 | `priel_media_viewer_open_at (self, position)` | `hero`, `reveal` | 0, 0 → 1, 1 | spring, velocity 0 | TRUE | `hero` holds at 1 and `reveal` alone runs 0 → 1: the picture does not travel out of the tile, it appears at its fit rect as the backdrop closes | jumps | M16 |
 | M2 | the paging tracker owns the touch and the finger moves | `page` | its value at the claim → the travel, 1:1, through the band at the first and last item | the finger | — | same | same | nothing. The claim is never revised, so a second finger during a page turn does not pinch |
 | M3 | the dismiss tracker owns the touch and the finger moves | `dx`, `dy`, `reveal`, and the scale `0.8 + 0.2 × reveal` | their values at the claim → the travel, 1:1, `dy` never below 0 | the finger | — | same | same | nothing, as M2 |
 | M4 | the pan owns the touch and the finger moves | `pan-x`, `pan-y`, and `page` once the horizontal limit is reached | their values at the claim → the travel inside the limits, the surplus through the band | the finger | — | same | same | nothing, as M2 |
@@ -491,7 +491,7 @@ The class description of `PrielMediaViewer`, as it goes into the header:
 >
 > Put a `PrielMediaViewer` in a [class@Gtk.Overlay] above everything else in the window, give it
 > the [property@Priel.MediaViewer:model] your grid already uses and a function that makes a widget
-> for one item, and call [method@Priel.MediaViewer.open] with the position that was tapped.
+> for one item, and call [method@Priel.MediaViewer.open_at] with the position that was tapped.
 > Connect to [signal@Priel.MediaViewer::closed] and take the viewer out again.
 >
 > Use it for content that is worth the whole screen: a photograph, a video, a camera's preview.
@@ -568,7 +568,7 @@ PRIEL_API void        priel_media_viewer_set_tile_func         (PrielMediaViewer
                                                                 PrielMediaViewerTileFunc  tile_func,
                                                                 gpointer                  user_data,
                                                                 GDestroyNotify            user_data_free_func);
-PRIEL_API void        priel_media_viewer_open                  (PrielMediaViewer *self, guint position);
+PRIEL_API void        priel_media_viewer_open_at                  (PrielMediaViewer *self, guint position);
 PRIEL_API void        priel_media_viewer_close                 (PrielMediaViewer *self);
 PRIEL_API gboolean    priel_media_viewer_get_open              (PrielMediaViewer *self);
 PRIEL_API guint       priel_media_viewer_get_position          (PrielMediaViewer *self);
@@ -623,10 +623,12 @@ Notes for the cases a table row cannot hold:
   public shape there is, and Priel uses public API only. *The draft gave the cost of recycling as
   the reason; revised by Fable, 2026-12-10.* If GTK makes a factory drivable from outside, a
   `factory` property goes in beside `bind_model` and nothing here is in its way.
-- **`open` is a call and `open` a read-only property, not a settable one.** Opening takes a
-  position, so one setter cannot do it; and `open` set to FALSE would be a close with no way to
-  say whether the hero runs. `priel_media_viewer_close` closes with the hero; the viewer never
-  disappears without it unless it is unmapped, M19.
+- **`priel_media_viewer_open_at` is a call and `open` a read-only property, not a settable one.**
+  Opening takes a position, so one setter cannot do it; and `open` set to FALSE would be a close
+  with no way to say whether the hero runs. `priel_media_viewer_close` closes with the hero; the
+  viewer never disappears without it unless it is unmapped, M19. *Until 0.0.2 the call was `open` as
+  well. Measured 2026-12-23: GJS and Vala have one name for both, `viewer.open` is the property in
+  each, and neither could open a viewer.*
 - **No `item` and no `position`-to-widget accessor.** The widget that shows is the app's own,
   made by its own function, and it lives for as long as the item shows. An app that needs it kept
   it when it made it.

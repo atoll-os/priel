@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Pascal Garber
 // SPDX-License-Identifier: MIT
 
+import Gio from "gi://Gio?version=2.0";
+import GObject from "gi://GObject?version=2.0";
 import Gtk from "gi://Gtk?version=4.0";
 import Priel from "gi://Priel?version=0";
 
@@ -23,3 +25,16 @@ const inset = new Priel.KeyboardInset({ window: new Gtk.Window() });
 if (!inset || inset.inset !== 0 || !(inset.window instanceof Gtk.Window))
     throw new Error("Priel.KeyboardInset did not construct");
 print("KeyboardInset constructs");
+
+// The call has a name of its own: `open` is the property.
+const model = new Gio.ListStore({ itemType: GObject.Object });
+model.append(new GObject.Object());
+const viewer = new Priel.MediaViewer();
+viewer.bind_model(model, () => new Gtk.Label({ label: "picture" }));
+viewer.open_at(0);
+if (!viewer.open)
+    throw new Error("Priel.MediaViewer did not open");
+viewer.close();
+if (viewer.open)
+    throw new Error("Priel.MediaViewer did not close");
+print("MediaViewer opens and closes");

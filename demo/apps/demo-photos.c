@@ -805,7 +805,7 @@ open_viewer (DemoPhotos *self,
              guint       position)
 {
   adw_navigation_page_set_can_pop (ADW_NAVIGATION_PAGE (self), FALSE);
-  priel_media_viewer_open (self->viewer, position);
+  priel_media_viewer_open_at (self->viewer, position);
 }
 
 void
