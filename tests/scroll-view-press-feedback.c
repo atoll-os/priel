@@ -174,8 +174,9 @@ test_drag_lights_no_row (void)
   fixture_done (&f);
 }
 
-/* A finger that rests 128 ms before it scrolls, as a real one does: a 100 ms press delay lit the row for
- * five frames before the claim. The delay is 150 ms (P79); a rest longer than that still shows a press, by design. */
+/* A finger that rests 112 ms and crosses the threshold at 128: with a press delay of 100 ms the row lit up
+ * before the claim. The delay is 150 ms (P79), and a rest longer than that still shows a press, by design.
+ * The trace stays well clear of both, because a busy machine hands the events over late. */
 static void
 test_rest_then_drag_lights_no_row (void)
 {
