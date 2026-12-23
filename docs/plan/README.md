@@ -34,15 +34,18 @@ P89; v2 P50–P56, P61–P63, P67–P86 (P75 not run, by decision). P43 is merge
 2026-12-18, Priel 0.0.2 on npm) Lotsman 0.8.0 ships it in every Linux payload and on macOS;
 Windows runs without it (Q2).
 
-| Open | Status | Blocked by |
+As of 2026-12-23, waves 1 and 2 are done. The next gate is G1, and its script is ready:
+[g1-p1-review.md](../results/g1-p1-review.md).
+
+| Open | Status | Waits on |
 |---|---|---|
-| list jumps while scrolling | defect, Pascal 2026-12-06 | nothing: [P98](v3/p98-list-jump.md) |
-| three gate flakes | known, rerun-cleared | nothing: [P99](v3/p99-gate-flakes.md) |
-| P59, P60 sidebar gesture | paused 2026-11-28 | resumed here |
-| P57, P58 media viewer | paused 2026-11-28 | resumed here, reshaped |
-| P16 swipe review (with P08's rule) | open | Pascal, device session G1 |
-| P23 gallery review | open | Pascal, G1 |
-| P66 the P1 review | open | 58, 60, then G1 |
+| [P98](v3/p98-list-jump.md) list jump | fixed in code 2026-12-10 | G1, the feel |
+| [P58](v2/p58-media-viewer.md) media viewer | built 2026-12-10, Photos uses it | G1, the feel |
+| [P60](v2/p60-sidebar-gesture.md) sidebar gesture | built 2026-12-10 on libadwaita's own gesture (P59), no Priel type | G1, the feel |
+| [P16](v0/p16-swipe-bin-review.md) swipe review, decision 0001's rule 2 | agent half done 2026-12-23 | G1 |
+| [P23](v0/p23-gallery-review.md) gallery review | agent half done 2026-12-23 | G1 |
+| [P66](v2/p66-device-review.md) the P1 review | script ready | G1 |
+| [P99](v3/p99-gate-flakes.md) d, the fourth gate flake | instrumented 2026-12-10, not reproduced | a recurrence |
 | P25 baselines R and A | open | Pascal, G2 |
 | P26–P29 Curlew | open | G1 (16, 23) |
 | P40, P90–P97 Reminder, Curlew, npm | open | P26 |

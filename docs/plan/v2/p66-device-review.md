@@ -1,7 +1,7 @@
 # P66 — The P1 review, with the device in hand
 
-Status: open
-Executor: Pascal, prepared by `paid-opus` + Fable · Needs: P65 · Unblocks: —
+Status: script ready 2026-12-23, [g1-p1-review.md](../../results/g1-p1-review.md); waits on Pascal (G1)
+Executor: Pascal, prepared by `paid-opus` + Fable · Needs: P58, P60 (P65 is superseded by P73) · Unblocks: —
 
 **Goal.** Pascal tries the eight P1 blocks on the OnePlus 6T in one sitting and says, per block,
 whether it is right. He decided on 2026-11-27 that P1 is built first and tested at the end: this
@@ -70,7 +70,7 @@ Pascal's. He writes in the script or says it; nothing is interpreted while he is
 test -f docs/results/$(date +%F)-p1-review.md || ls docs/results/*-p1-review.md
 grep -c '^| ' docs/results/*-p1-review.md          # the verdict table exists
 ! grep -inE 'tbd|todo|open question' docs/results/*-p1-review.md
-grep -c '^Signed off: ' docs/results/*-p1-review.md  # 1, written by Pascal
+grep -c '^Signed off P66: ' docs/results/*-p1-review.md  # 1, written by Pascal
 ```
 
 Eight blocks have a verdict in Pascal's words. Every defect names its phase. Nothing he said is

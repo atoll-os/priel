@@ -1,6 +1,8 @@
 # P23 — Gallery and widget review
 
-Status: open
+Status: agent half done 2026-12-23, waits on Pascal (G1). The review and the verdict live in
+[the session script](../../results/g1-p1-review.md), one file for P16, P23 and P66, instead of a file
+per widget under `docs/design/reviews/`
 Executor: `paid-opus` + Fable, then **Pascal** with the 6T · Needs: P22 · Unblocks: P26
 
 **Goal.** One review for everything P16 did not cover: the context menu, pull to refresh, the
@@ -40,6 +42,5 @@ Count the rounds in `docs/results/ai-log.md`.
 ## Gate
 
 ```bash
-grep -c '^Defect (open):' docs/design/reviews/gallery.md    # 0
-grep -c '^Signed off: ' docs/design/reviews/gallery.md      # 1, written by Pascal
+grep -c '^Signed off P23: ' docs/results/g1-p1-review.md    # 1, written by Pascal
 ```

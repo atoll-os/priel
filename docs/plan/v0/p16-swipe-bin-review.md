@@ -1,6 +1,8 @@
 # P16 — `PrielSwipeBin` review
 
-Status: open
+Status: agent half done 2026-12-23, waits on Pascal (G1). The review and the verdict live in
+[the session script](../../results/g1-p1-review.md), one file for P16, P23 and P66, instead of a file
+per widget under `docs/design/reviews/`
 Executor: `paid-opus` + Fable, then **Pascal** with the 6T · Needs: P15 · Unblocks: P26
 
 **Goal.** Catch what tests cannot: a widget whose every state matches its reference and still
@@ -47,6 +49,5 @@ and the retest of the five haptic events.
 ## Gate
 
 ```bash
-grep -c '^Defect (open):' docs/design/reviews/swipe-bin.md    # 0
-grep -c '^Signed off: ' docs/design/reviews/swipe-bin.md      # 1, written by Pascal
+grep -c '^Signed off P16: ' docs/results/g1-p1-review.md    # 1, written by Pascal
 ```
