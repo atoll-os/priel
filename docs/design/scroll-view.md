@@ -18,8 +18,7 @@ A `PrielScrollView` scrolls one child under a finger the way a phone does. It ho
 `GtkScrolledWindow` and leaves everything to it that public API reaches: the scrollable child, the
 adjustments, the scrollbars, keyboard, wheel, touchpad and focus scrolling. It takes over three
 things for touch only. The finger's velocity is measured by least squares over the last 100 ms.
-After the release the list coasts on Android's fling curve, and a second flick during the coast
-adds to it. Past the end the content follows the finger with growing resistance and springs back,
+After the release the list coasts on Android's fling curve. Past the end the content follows the finger with growing resistance and springs back,
 and a fling that reaches the end runs a short way out and returns. The view draws nothing of its
 own.
 
@@ -159,7 +158,7 @@ adjustment moves the other way.
 | Slop | The threshold is swallowed on the dominant axis. The content moves by the travel beyond it | Stock sets the value to `start − offset` at the claim (`:997-1010`), so the content jumps by the threshold. Swallowing it gives no jump and no lag, and the content stays where the finger took hold of it (research note, recommendations). Spongy `spongy.c:822` |
 | Second axis of a two-axis view | Follows the full travel from the claim on, no lock | Stock has no axis lock |
 | Position | Per axis an unclamped position `u = value at begin − travel`. The adjustment gets `clamp (u)`, the overdrag is `u − clamp (u)` | One number carries the drag across the end and back without a seam |
-| Long press | On `pressed` the group is denied | Stock `:1057`. A long press without movement belongs to the child (selection, context menu, drag and drop) |
+| Long press | On `pressed` the group is denied, unless the touch caught moving content | Stock `:1057`. A long press without movement belongs to the child (selection, context menu, drag and drop). A catch was the view's from the touch-down, and a finger that rests on it holds the content |
 | Velocity | `EbbVelocity`, `EBB_VELOCITY_LEAST_SQUARES`, window 100 ms, idle gap 40 ms, not from release. Fed with every finger position from touch-down on, per axis | AOSP's default strategy is least squares of degree 2 (`VelocityTracker.cpp:65-66`) over 100 ms (`VelocityTracker.h:208`), and a finger that rests 40 ms has stopped (`VelocityTracker.cpp:79`) |
 | Release, displaced | Spring back (M4). No fling | The finger let go of a stretched band |
 | Release, not displaced | A fling (M3) per axis when the velocity is at least 50 px/s on it. | `ViewConfiguration.java:230` |
@@ -493,7 +492,7 @@ What the child keeps doing, since the brief asks:
 | Scrollbar policies | Forwarded. An axis with `never` neither scrolls nor displaces |
 | `propagate-natural-*` | Forwarded. The view's own measure passes the internal window's through |
 | Focus scrolling | Stock. The write stops a fling |
-| Keyboard | Stock bindings on the internal window. The write stops a fling |
+| Keyboard | Stock bindings on the internal window. `scroll-child` stops a fling: GTK animates the key's way inside the frames, where a write counts as the child's |
 | Mouse wheel, touchpad | Stock, including touchpad kinetic scrolling and the glow |
 | Dragging a scrollbar | Stock. The view denies touches that begin on one |
 
@@ -539,9 +538,9 @@ in P14.
 ## Documentation paragraph
 
 > A scroll view scrolls its [property@Priel.ScrollView:child] the way a phone does. Under a finger
-> the content keeps moving after the release, a second flick adds to the first, and past the end
-> the content gives way and springs back. Keyboard, mouse wheel, touchpad and scrollbars behave
-> exactly as in a [class@Gtk.ScrolledWindow], which the view uses inside.
+> the content keeps moving after the release, and past the end it gives way and springs back.
+> Keyboard, mouse wheel, touchpad and scrollbars behave exactly as in a
+> [class@Gtk.ScrolledWindow], which the view uses inside.
 >
 > Use it in place of a `GtkScrolledWindow` around a list on a touch screen. Read and set the
 > position through [property@Priel.ScrollView:vadjustment]. To load more at the end, connect to

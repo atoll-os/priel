@@ -21,9 +21,9 @@
  * A scrolling view that moves like a phone.
  *
  * A scroll view scrolls its [property@Priel.ScrollView:child] the way a phone does. Under a finger
- * the content keeps moving after the release, a second flick adds to the first, and past the end
- * the content gives way and springs back. Keyboard, mouse wheel, touchpad and scrollbars behave
- * exactly as in a [class@Gtk.ScrolledWindow], which the view uses inside.
+ * the content keeps moving after the release, and past the end it gives way and springs back.
+ * Keyboard, mouse wheel, touchpad and scrollbars behave exactly as in a
+ * [class@Gtk.ScrolledWindow], which the view uses inside.
  *
  * Use it in place of a `GtkScrolledWindow` around a list on a touch screen. Read and set the
  * position through [property@Priel.ScrollView:vadjustment]. To load more at the end, connect to
@@ -953,6 +953,9 @@ drag_begin_cb (GtkGestureDrag  *gesture,
     stop_fling (self, a);
     stop_anim (self, a);
     ax->base = content_value (self, a) + current_overdrag (self, a);
+    /* What a correction by the child is measured against while the finger is down. */
+    if (!(fabs (ax->want - gtk_adjustment_get_value (ax->adj)) <= self->preset.child_quantise_px))
+      ax->want = gtk_adjustment_get_value (ax->adj);
   }
 
   if (catching) {
@@ -1091,13 +1094,15 @@ drag_state_changed_cb (GtkGesture *gesture        G_GNUC_UNUSED,
 }
 
 static void
-long_press_pressed_cb (GtkGestureLongPress  *gesture,
-                       double x              G_GNUC_UNUSED,
-                       double y              G_GNUC_UNUSED,
-                       PrielScrollView *self G_GNUC_UNUSED)
+long_press_pressed_cb (GtkGestureLongPress *gesture,
+                       double x             G_GNUC_UNUSED,
+                       double y             G_GNUC_UNUSED,
+                       PrielScrollView     *self)
 {
-  /* A long press without movement belongs to the child. Denied once claimed has no effect. */
-  gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
+  /* A long press without movement belongs to the child. A touch that caught moving content was the
+   * view's from the start, and a finger that rests on it holds it. */
+  if (self->drag_state != DRAG_CLAIMED)
+    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
 }
 
 static gboolean
@@ -1109,6 +1114,18 @@ scroll_cb (GtkEventControllerScroll *controller G_GNUC_UNUSED,
   /* Then the stock path runs alone: its glow and the displacement are never on screen together. */
   stop_all (self, TRUE);
   return GDK_EVENT_PROPAGATE;
+}
+
+/* A key that scrolls. GTK moves the content over the next frames, inside them, where the view takes
+ * a write for the child's own and would go on with the fling. */
+static gboolean
+scroll_child_cb (GtkScrolledWindow *window G_GNUC_UNUSED,
+                 GtkScrollType type        G_GNUC_UNUSED,
+                 gboolean horizontal       G_GNUC_UNUSED,
+                 PrielScrollView          *self)
+{
+  stop_all (self, TRUE);
+  return FALSE;
 }
 
 static void
@@ -1142,13 +1159,18 @@ value_changed_cb (GtkAdjustment   *adj,
     for (int a = 0; a < 2; a++) {
       Axis *ax = &self->axes[a];
 
-      if (ax->adj != adj || !ax->flinging)
+      if (ax->adj != adj || !(fabs (value - ax->want) > self->preset.child_quantise_px))
         continue;
 
-      if (fabs (value - ax->want) > self->preset.child_quantise_px) {
+      /* A finger that holds the content holds it at the corrected position too: its next movement
+       * would otherwise write the position from before the correction. */
+      if (ax->flinging)
         ax->origin += value - ax->want;
-        ax->want = value;
-      }
+      else if (ax->may && (self->drag_state == DRAG_PENDING || self->drag_state == DRAG_CLAIMED))
+        ax->base += value - ax->want;
+      else
+        continue;
+      ax->want = value;
     }
     return;
   }
@@ -1468,6 +1490,7 @@ priel_scroll_view_init (PrielScrollView *self)
   gtk_scrolled_window_set_kinetic_scrolling (GTK_SCROLLED_WINDOW (self->window), FALSE);
   gtk_widget_set_parent (self->window, GTK_WIDGET (self));
   g_signal_connect (self->window, "edge-reached", G_CALLBACK (edge_reached_cb), self);
+  g_signal_connect (self->window, "scroll-child", G_CALLBACK (scroll_child_cb), self);
 
   self->axes[H].adj = gtk_scrolled_window_get_hadjustment (GTK_SCROLLED_WINDOW (self->window));
   self->axes[V].adj = gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (self->window));
@@ -1821,6 +1844,11 @@ priel_scroll_view_set_child (PrielScrollView *self,
 
   if (self->child == child)
     return;
+
+  /* The motion was the old content's. */
+  stop_all (self, TRUE);
+  for (int a = 0; a < 2; a++)
+    self->axes[a].want = NAN;
 
   self->child = child;
   gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (self->window), child);
