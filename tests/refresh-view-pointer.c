@@ -212,6 +212,35 @@ test_middle_drag_does_nothing (void)
   done (&f);
 }
 
+static gboolean
+refresh_during_pull (gpointer data)
+{
+  Fixture *f = data;
+
+  if (!priel_refresh_view_get_pulling (PRIEL_REFRESH_VIEW (f->view)))
+    return G_SOURCE_CONTINUE;
+  priel_refresh_view_set_refreshing (PRIEL_REFRESH_VIEW (f->view), TRUE);
+  return G_SOURCE_REMOVE;
+}
+
+/* The app starts a refresh while the wheel or two fingers pull: the next pull works again. */
+static void
+test_pulls_after_an_app_refresh (void)
+{
+  Fixture f;
+
+  fixture_init (&f, FALSE, 0);
+  g_timeout_add (2, refresh_during_pull, &f);
+  inject ("--smooth", "180", "300", "up", "4", NULL);
+  g_assert_true (priel_refresh_view_get_refreshing (PRIEL_REFRESH_VIEW (f.view)));
+  g_assert_cmpuint (f.requests, ==, 0);
+  priel_refresh_view_set_refreshing (PRIEL_REFRESH_VIEW (f.view), FALSE);
+  spin (1000);
+  inject ("--smooth", "180", "300", "up", "10", NULL);
+  g_assert_cmpuint (f.requests, ==, 1);
+  done (&f);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -228,5 +257,6 @@ main (int   argc,
   g_test_add_data_func ("/refresh-view-pointer/primary-drag-off", GINT_TO_POINTER (FALSE), test_primary_drag);
   g_test_add_data_func ("/refresh-view-pointer/primary-drag-on", GINT_TO_POINTER (TRUE), test_primary_drag);
   g_test_add_func ("/refresh-view-pointer/middle-drag-does-nothing", test_middle_drag_does_nothing);
+  g_test_add_func ("/refresh-view-pointer/pulls-after-an-app-refresh", test_pulls_after_an_app_refresh);
   return g_test_run ();
 }

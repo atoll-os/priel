@@ -570,6 +570,8 @@ decide_form (PrielRefreshView *self,
     } else {
       open_gap (self, running_velocity (self));
     }
+  } else if (self->opening) {
+    /* The gap is on its way and shows this refresh too. */
   } else if (self->gap > 0.5 && self->form == PRIEL_REFRESH_FORM_GAP) {
     self->pending_float = TRUE;
   } else {
@@ -582,7 +584,8 @@ static void
 start_by_app (PrielRefreshView *self)
 {
   if (self->drag_state == DRAG_CLAIMED && self->pulling) {
-    self->drag_state = DRAG_IGNORED;
+    /* A touch goes on and is ignored until it lifts. A wheel or two fingers have no touch. */
+    self->drag_state = self->pointer_pull ? DRAG_IDLE : DRAG_IGNORED;
     self->pulling = FALSE;
     set_armed (self, FALSE);
     open_gap (self, 0);
@@ -1339,6 +1342,9 @@ priel_refresh_view_set_refreshing (PrielRefreshView *self,
     return;
 
   set_refreshing_state (self, refreshing);
+  /* A notify handler took it back, and that call has done everything. */
+  if (self->refreshing != refreshing)
+    return;
   if (refreshing) {
     announce (self);
     start_by_app (self);
