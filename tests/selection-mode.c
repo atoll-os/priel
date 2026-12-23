@@ -320,6 +320,46 @@ test_one_gesture_per_list (void)
   fixture_done (&f);
 }
 
+/* The list holds the gesture, and the app's model lives on when the list goes: nothing may reach
+ * the gesture through it any more. */
+static void
+test_model_outlives_list (void)
+{
+  Fixture            f;
+  GtkSelectionModel *model;
+  gpointer           gone;
+
+  fixture_init (&f, TRUE);
+  model = g_object_ref (gtk_list_view_get_model (GTK_LIST_VIEW (f.list)));
+  gone = f.gesture;
+  g_object_add_weak_pointer (G_OBJECT (f.gesture), &gone);
+  g_object_unref (f.gesture);
+  g_assert_nonnull (gone);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+  spin (50);
+  g_assert_null (gone);
+  g_assert_cmpuint (g_signal_handlers_disconnect_matched (model, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, f.gesture), ==, 0);
+  gtk_selection_model_select_item (model, 1, TRUE);
+  g_object_unref (model);
+}
+
+/* The app keeps no reference of its own ("The lifetime"): taking the gesture off its list frees it. */
+static void
+test_detach_frees (gconstpointer data)
+{
+  Fixture  f;
+  gpointer gone;
+
+  fixture_init (&f, GPOINTER_TO_INT (data));
+  gone = f.gesture;
+  g_object_add_weak_pointer (G_OBJECT (f.gesture), &gone);
+  g_object_unref (f.gesture);
+  priel_selection_gesture_set_list (f.gesture, NULL);
+  g_assert_null (gone);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+  spin (50);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -350,6 +390,9 @@ main (int   argc,
     g_test_add_data_func (p, GINT_TO_POINTER (v), (GTestDataFunc) test_resting_check_is_cheap);
     g_free (p);
   }
+  g_test_add_func ("/selection-mode/model-outlives-list", test_model_outlives_list);
+  g_test_add_data_func ("/selection-mode/detach-frees/box", GINT_TO_POINTER (0), test_detach_frees);
+  g_test_add_data_func ("/selection-mode/detach-frees/view", GINT_TO_POINTER (1), test_detach_frees);
   g_test_add_func ("/selection-mode/one-gesture-per-list", test_one_gesture_per_list);
   return g_test_run ();
 }

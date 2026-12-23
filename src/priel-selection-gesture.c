@@ -96,7 +96,6 @@ struct _PrielSelectionGesture
 
   GtkSelectionModel *model;
   gulong             model_handlers[2];
-  gulong             list_handlers[3];
   GtkWidget         *root_obj;
   gulong             focus_handler;
   gboolean           focus_was_in;
@@ -124,7 +123,6 @@ struct _PrielSelectionGesture
   gboolean   click_ctrl, click_shift;
 
   gboolean leaving;
-  gboolean in_call;
 
   Announce pending;
   guint    announced;
@@ -293,6 +291,15 @@ set_reached (PrielSelectionGesture *self,
     g_object_add_weak_pointer (G_OBJECT (row), (gpointer *) &self->reached);
 }
 
+/* A new anchor starts a new range. */
+static void
+start_range (PrielSelectionGesture *self,
+             GtkWidget             *row)
+{
+  set_anchor (self, row);
+  set_reached (self, NULL);
+}
+
 static void
 view_action (PrielSelectionGesture *self,
              GtkWidget             *row,
@@ -310,7 +317,6 @@ toggle_row (PrielSelectionGesture *self,
 {
   gboolean was = row_selected (row);
 
-  self->in_call = TRUE;
   if (self->is_view) {
     view_action (self, row, FALSE);
   } else if (was) {
@@ -318,8 +324,7 @@ toggle_row (PrielSelectionGesture *self,
   } else {
     gtk_list_box_select_row (GTK_LIST_BOX (self->list), GTK_LIST_BOX_ROW (row));
   }
-  self->in_call = FALSE;
-  set_anchor (self, row);
+  start_range (self, row);
 }
 
 static void
@@ -330,7 +335,7 @@ set_row (PrielSelectionGesture *self,
   if (row_selected (row) != want)
     toggle_row (self, row);
   else
-    set_anchor (self, row);
+    start_range (self, row);
 }
 
 /* Every row between the anchor and ROW takes the anchor's state. */
@@ -338,7 +343,6 @@ static void
 range_to (PrielSelectionGesture *self,
           GtkWidget             *row)
 {
-  self->in_call = TRUE;
   if (self->is_view) {
     view_action (self, row, TRUE);
   } else {
@@ -356,7 +360,6 @@ range_to (PrielSelectionGesture *self,
         gtk_list_box_unselect_row (GTK_LIST_BOX (self->list), r);
     }
   }
-  self->in_call = FALSE;
 }
 
 /* ---- haptics ---- */
@@ -528,12 +531,10 @@ select_all (PrielSelectionGesture *self)
     return;
   g_object_freeze_notify (G_OBJECT (self));
   enter_mode (self);
-  self->in_call = TRUE;
   if (self->is_view)
     gtk_selection_model_select_all (self->model);
   else
     gtk_list_box_select_all (GTK_LIST_BOX (self->list));
-  self->in_call = FALSE;
   update_count (self);
   g_object_thaw_notify (G_OBJECT (self));
 }
@@ -543,12 +544,10 @@ unselect_all (PrielSelectionGesture *self)
 {
   if (!self->active)
     return;
-  self->in_call = TRUE;
   if (self->is_view)
     gtk_selection_model_unselect_all (self->model);
   else
     gtk_list_box_unselect_all (GTK_LIST_BOX (self->list));
-  self->in_call = FALSE;
   update_count (self);
 }
 
@@ -683,10 +682,8 @@ retreat (PrielSelectionGesture *self,
   /* The list view's own anchor moved with each toggle and its range select counts from it: put it
    * back on the gesture's anchor with two toggles that leave the row as it was. */
   if (self->is_view) {
-    self->in_call = TRUE;
     view_action (self, keep, FALSE);
     view_action (self, keep, FALSE);
-    self->in_call = FALSE;
   }
   set_anchor (self, keep);
 }
@@ -913,6 +910,17 @@ legacy_cb (GtkEventControllerLegacy *c G_GNUC_UNUSED,
 /* ---- the click ---- */
 
 static void
+set_click_row (PrielSelectionGesture *self,
+               GtkWidget             *row)
+{
+  if (self->click_row)
+    g_object_remove_weak_pointer (G_OBJECT (self->click_row), (gpointer *) &self->click_row);
+  self->click_row = row;
+  if (row)
+    g_object_add_weak_pointer (G_OBJECT (row), (gpointer *) &self->click_row);
+}
+
+static void
 click_pressed_cb (GtkGestureClick       *gesture,
                   int n_press            G_GNUC_UNUSED,
                   double                 x,
@@ -921,14 +929,13 @@ click_pressed_cb (GtkGestureClick       *gesture,
 {
   GdkModifierType state = gtk_event_controller_get_current_event_state (GTK_EVENT_CONTROLLER (gesture));
 
-  self->click_row = NULL;
+  /* A press that became a scroll had no release. */
+  set_click_row (self, NULL);
   if (self->owned || !can_select (self))
     return;
   self->click_ctrl = state & GDK_CONTROL_MASK;
   self->click_shift = state & GDK_SHIFT_MASK;
-  self->click_row = row_at (self, x, y);
-  if (self->click_row)
-    g_object_add_weak_pointer (G_OBJECT (self->click_row), (gpointer *) &self->click_row);
+  set_click_row (self, row_at (self, x, y));
 }
 
 static void
@@ -942,8 +949,7 @@ click_released_cb (GtkGestureClick       *gesture,
 
   if (!row)
     return;
-  g_object_remove_weak_pointer (G_OBJECT (row), (gpointer *) &self->click_row);
-  self->click_row = NULL;
+  set_click_row (self, NULL);
 
   if (self->owned || (!self->active && !self->click_ctrl && !self->click_shift))
     return;
@@ -978,6 +984,17 @@ focused_row (PrielSelectionGesture *self)
     return NULL;
   focus = direct_child (self, focus);
   return focus && gtk_widget_get_parent (focus) == self->list && row_ok (self, focus) ? focus : NULL;
+}
+
+/* Outside the mode the controls inside a row work (docs/design/selection-mode.md, "Meeting the
+ * others"): a text field keeps every key, any other control its Space. */
+static gboolean
+text_has_focus (PrielSelectionGesture *self)
+{
+  GtkRoot   *root = gtk_widget_get_root (self->list);
+  GtkWidget *focus = root ? gtk_root_get_focus (root) : NULL;
+
+  return focus && (GTK_IS_EDITABLE (focus) || GTK_IS_TEXT_VIEW (focus)) && gtk_widget_is_ancestor (focus, self->list);
 }
 
 static gboolean
@@ -1034,7 +1051,7 @@ key_pressed_cb (GtkEventControllerKey *controller G_GNUC_UNUSED,
   GtkWidget      *row;
   guint           lower = gdk_keyval_to_lower (keyval);
 
-  if (!self->list || !can_select (self))
+  if (!self->list || !can_select (self) || (!self->active && text_has_focus (self)))
     return GDK_EVENT_PROPAGATE;
 
   if (is_leave_key (keyval) && !mods && self->active) {
@@ -1069,7 +1086,7 @@ key_pressed_cb (GtkEventControllerKey *controller G_GNUC_UNUSED,
       g_object_thaw_notify (G_OBJECT (self));
       return GDK_EVENT_STOP;
     }
-    if (!self->active && space && (ctrl || self->is_view)) {
+    if (!self->active && space && (ctrl || (self->is_view && gtk_widget_is_focus (row)))) {
       g_object_freeze_notify (G_OBJECT (self));
       enter_mode (self);
       set_row (self, row, TRUE);
@@ -1080,20 +1097,38 @@ key_pressed_cb (GtkEventControllerKey *controller G_GNUC_UNUSED,
     return GDK_EVENT_PROPAGATE;
   }
 
-  if (shift && !ctrl && is_move_key (keyval) && !self->active) {
-    /* Enter with the focused row as the anchor, and let the focus move. */
-    g_object_freeze_notify (G_OBJECT (self));
-    enter_mode (self);
-    set_row (self, row, TRUE);
-    self->anchor_state = TRUE;
-    update_count (self);
-    g_object_thaw_notify (G_OBJECT (self));
-  }
-  /* A list view's own Shift+move extends through list.select-item, which stays off: the focus
-   * has moved by the time the idle runs, and the range goes from the anchor to it. */
-  if (shift && !ctrl && is_move_key (keyval) && self->is_view && self->active)
+  if (shift && !ctrl && is_move_key (keyval)) {
+    if (!self->active || !self->anchor) {
+      /* The focused row is the anchor, and the focus moves on from it. */
+      g_object_freeze_notify (G_OBJECT (self));
+      enter_mode (self);
+      set_row (self, row, TRUE);
+      update_count (self);
+      g_object_thaw_notify (G_OBJECT (self));
+    }
+    self->anchor_state = row_selected (self->anchor);
+    /* Neither list extends by itself: list.select-item stays off, and move_cursor_cb () keeps a
+     * list box from selecting. The focus has moved by the time the idle runs, and the range goes
+     * from the anchor to it. */
     g_idle_add_full (G_PRIORITY_HIGH_IDLE, extend_to_focus_idle, g_object_ref (self), NULL);
+  }
   return GDK_EVENT_PROPAGATE;
+}
+
+/* A list box replaces the selection by the row a movement key goes to. With MODIFY only the focus
+ * moves, as in a list view. */
+static void
+move_cursor_cb (GtkListBox            *box,
+                GtkMovementStep        step,
+                int                    count,
+                gboolean               extend,
+                gboolean               modify,
+                PrielSelectionGesture *self)
+{
+  if (!self->active || modify)
+    return;
+  g_signal_stop_emission_by_name (box, "move-cursor");
+  g_signal_emit_by_name (box, "move-cursor", step, count, extend, TRUE);
 }
 
 static gboolean
@@ -1190,6 +1225,29 @@ rewire_root (PrielSelectionGesture *self)
 
 /* ---- attaching ---- */
 
+/* Lets go of everything that can outlive the list: the app's model, the window and the rows. */
+static void
+forget (PrielSelectionGesture *self)
+{
+  rewire_root (self);
+  if (self->model) {
+    g_signal_handler_disconnect (self->model, self->model_handlers[0]);
+    g_signal_handler_disconnect (self->model, self->model_handlers[1]);
+    g_object_remove_weak_pointer (G_OBJECT (self->model), (gpointer *) &self->model);
+    self->model = NULL;
+  }
+  set_anchor (self, NULL);
+  set_reached (self, NULL);
+  set_click_row (self, NULL);
+  if (self->guard_row) {
+    gtk_list_box_row_set_selectable (GTK_LIST_BOX_ROW (self->guard_row), TRUE);
+    g_object_remove_weak_pointer (G_OBJECT (self->guard_row), (gpointer *) &self->guard_row);
+    self->guard_row = NULL;
+  }
+  g_clear_handle_id (&self->guard_id, g_source_remove);
+  self->scroller = NULL;
+}
+
 static void
 list_gone (gpointer       data,
            GObject *where G_GNUC_UNUSED)
@@ -1197,8 +1255,12 @@ list_gone (gpointer       data,
   PrielSelectionGesture *self = data;
 
   self->list = NULL;
-  self->long_press = self->drag = self->click = self->keys = self->legacy = NULL;
-  self->scroller = NULL;
+  g_clear_object (&self->long_press);
+  g_clear_object (&self->drag);
+  g_clear_object (&self->click);
+  g_clear_object (&self->keys);
+  g_clear_object (&self->legacy);
+  forget (self);
   self->tick_id = 0;
   self->owned = FALSE;
   if (self->active) {
@@ -1270,16 +1332,17 @@ attach (PrielSelectionGesture *self,
   g_signal_connect_swapped (drag, "cancel", G_CALLBACK (touch_end_cb), self);
 
   if (self->is_view) {
-    self->list_handlers[0] = g_signal_connect_swapped (list, "notify::model", G_CALLBACK (list_notify_model_cb), self);
+    g_signal_connect_swapped (list, "notify::model", G_CALLBACK (list_notify_model_cb), self);
     gtk_widget_action_set_enabled (list, "list.select-item", FALSE);
     rewire_model (self);
   } else {
-    self->list_handlers[0] = g_signal_connect_swapped (list, "selected-rows-changed", G_CALLBACK (selection_changed), self);
-    self->list_handlers[1] = g_signal_connect_swapped (list, "notify::selection-mode", G_CALLBACK (selection_mode_cb), self);
+    g_signal_connect_swapped (list, "selected-rows-changed", G_CALLBACK (selection_changed), self);
+    g_signal_connect_swapped (list, "notify::selection-mode", G_CALLBACK (selection_mode_cb), self);
+    g_signal_connect (list, "move-cursor", G_CALLBACK (move_cursor_cb), self);
     if (gtk_list_box_get_selection_mode (GTK_LIST_BOX (list)) == GTK_SELECTION_MULTIPLE)
       apply_active (self, TRUE);
   }
-  self->list_handlers[2] = g_signal_connect_swapped (list, "notify::root", G_CALLBACK (list_notify_root_cb), self);
+  g_signal_connect_swapped (list, "notify::root", G_CALLBACK (list_notify_root_cb), self);
   rewire_root (self);
 
   update_count (self);
@@ -1303,13 +1366,7 @@ detach (PrielSelectionGesture *self,
   self->list = NULL;
 
   g_signal_handlers_disconnect_by_data (list, self);
-  rewire_root (self);
-  if (self->model) {
-    g_signal_handler_disconnect (self->model, self->model_handlers[0]);
-    g_signal_handler_disconnect (self->model, self->model_handlers[1]);
-    g_object_remove_weak_pointer (G_OBJECT (self->model), (gpointer *) &self->model);
-    self->model = NULL;
-  }
+  forget (self);
   if (self->is_view)
     gtk_widget_action_set_enabled (list, "list.select-item", TRUE);
 
@@ -1320,18 +1377,6 @@ detach (PrielSelectionGesture *self,
     g_clear_object (&all[i]);
   }
   self->legacy = self->click = self->keys = self->long_press = self->drag = NULL;
-
-  set_anchor (self, NULL);
-  set_reached (self, NULL);
-  self->scroller = NULL;
-  if (self->guard_row) {
-    g_object_remove_weak_pointer (G_OBJECT (self->guard_row), (gpointer *) &self->guard_row);
-    self->guard_row = NULL;
-  }
-  if (self->guard_id) {
-    g_source_remove (self->guard_id);
-    self->guard_id = 0;
-  }
 
   /* The checks look their gesture up again, and find none. */
   g_object_set_data (G_OBJECT (list), "priel-selection-gesture", NULL);
@@ -1527,12 +1572,15 @@ priel_selection_gesture_set_list (PrielSelectionGesture *self,
     }
   }
 
+  /* The list may hold the last reference. */
+  g_object_ref (self);
   g_object_freeze_notify (G_OBJECT (self));
   detach (self, TRUE);
   if (list)
     attach (self, list);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_LIST]);
   g_object_thaw_notify (G_OBJECT (self));
+  g_object_unref (self);
 }
 
 gboolean
