@@ -194,7 +194,7 @@ test_m1_open (void)
   PrielMediaView v;
 
   fixture_init (&f, TRUE);
-  priel_media_viewer_open (f.viewer, 2);
+  priel_media_viewer_open_at (f.viewer, 2);
   v = view (&f);
   /* The picture grows out of its tile. */
   g_assert_cmpfloat (v.hero, ==, 0);
@@ -213,7 +213,7 @@ test_m1_open_without_tile (void)
   PrielMediaView v;
 
   fixture_init (&f, FALSE);
-  priel_media_viewer_open (f.viewer, 2);
+  priel_media_viewer_open_at (f.viewer, 2);
   v = view (&f);
   /* The picture appears at its fit rect as the backdrop closes. */
   g_assert_cmpfloat (v.hero, ==, 1);
@@ -232,7 +232,7 @@ test_m1_open_reduced_motion (void)
 
   fixture_init (&f, TRUE);
   g_object_set (gtk_settings_get_default (), "gtk-interface-reduced-motion", GTK_REDUCED_MOTION_REDUCE, NULL);
-  priel_media_viewer_open (f.viewer, 2);
+  priel_media_viewer_open_at (f.viewer, 2);
   v = view (&f);
   g_assert_cmpfloat (v.hero, ==, 1);
   settle (&f);
@@ -736,7 +736,7 @@ test_m15_during_a_settle (gconstpointer data)
     priel_media_viewer_set_chrome_visible (f.viewer, TRUE);
     gtk_widget_activate_action (GTK_WIDGET (f.viewer), "viewer.next", NULL);
   } else {
-    priel_media_viewer_open (f.viewer, 3);
+    priel_media_viewer_open_at (f.viewer, 3);
   }
   spin (30);
   gtk_widget_activate_action (GTK_WIDGET (f.viewer), "viewer.zoom-in", NULL);
@@ -782,7 +782,7 @@ test_close_goes_on (gconstpointer data)
 
   fixture_init (&f, FALSE);
   if (opening) {
-    priel_media_viewer_open (f.viewer, 2);
+    priel_media_viewer_open_at (f.viewer, 2);
   } else {
     open_at (&f, 2);
     priel_media_viewer_close (f.viewer);
@@ -923,7 +923,7 @@ test_dropped_while_closing (gconstpointer data)
 
   g_list_store_append (store, item);
   priel_media_viewer_bind_model (viewer, G_LIST_MODEL (store), create_item, NULL, NULL);
-  priel_media_viewer_open (viewer, 0);
+  priel_media_viewer_open_at (viewer, 0);
   g_assert_true (priel_media_viewer_get_open (viewer));
   g_signal_connect_data (viewer, how[0], G_CALLBACK (drop_viewer), &viewer, NULL, G_CONNECT_SWAPPED);
   if (g_str_equal (how[1], "model"))
@@ -986,7 +986,7 @@ test_open_without_a_size (void)
   priel_media_viewer_bind_model (f.viewer, G_LIST_MODEL (f.store), create_item, NULL, NULL);
   priel_media_viewer_set_tile_func (f.viewer, tile_needs_a_size, &f, NULL);
   gtk_window_set_child (GTK_WINDOW (f.window), GTK_WIDGET (f.viewer));
-  priel_media_viewer_open (f.viewer, 2);
+  priel_media_viewer_open_at (f.viewer, 2);
   g_assert_true (priel_media_viewer_get_open (f.viewer));
   for (int i = 0; i < 100; i++) {
     spin (4);

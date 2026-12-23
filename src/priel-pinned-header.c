@@ -851,6 +851,14 @@ priel_pinned_header_set_child (PrielPinnedHeader *self,
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_CHILD]);
 }
 
+/**
+ * priel_pinned_header_get_child:
+ * @self: a pinned header
+ *
+ * Gets the list.
+ *
+ * Returns: (transfer none) (nullable): the list
+ */
 GtkListView *
 priel_pinned_header_get_child (PrielPinnedHeader *self)
 {

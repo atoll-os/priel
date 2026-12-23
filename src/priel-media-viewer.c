@@ -25,7 +25,8 @@
  * sideways swipe, dismissed by a downward one, zoomed by a pinch.
  *
  * Add it as the overlay child of a [class@Gtk.Overlay] that covers the page it opens over, bind a
- * model and a function that makes a widget for an item, and call [method@Priel.MediaViewer.open].
+ * model and a function that makes a widget for an item, and call
+ * [method@Priel.MediaViewer.open_at].
  * Set [method@Priel.MediaViewer.set_tile_func] so that an item grows out of the thumbnail it was
  * opened from, and goes back into it.
  *
@@ -2407,7 +2408,7 @@ priel_media_viewer_class_init (PrielMediaViewerClass *klass)
                                                        G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
   /**
-   * PrielMediaViewer:open:
+   * PrielMediaViewer:open: (getter get_open)
    *
    * Whether the viewer is open.
    */
@@ -2747,15 +2748,15 @@ begin_open (PrielMediaViewer *self,
 }
 
 /**
- * priel_media_viewer_open:
+ * priel_media_viewer_open_at:
  * @self: a viewer
  * @position: the item to show
  *
  * Opens the viewer on an item, growing it out of its tile if there is one.
  */
 void
-priel_media_viewer_open (PrielMediaViewer *self,
-                         guint             position)
+priel_media_viewer_open_at (PrielMediaViewer *self,
+                            guint             position)
 {
   PrielMediaView to = { 0, 0, 0, 1, 1, 1, 0, 0 };
 
