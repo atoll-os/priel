@@ -5,6 +5,8 @@
 
 #include "ebb-rubber-band.h"
 
+#include <math.h>
+
 double
 ebb_rubber_band (double amount,
                  double d)
@@ -13,4 +15,14 @@ ebb_rubber_band (double amount,
     return amount;
 
   return (1 - 1 / (1 + amount * d)) / d;
+}
+
+double
+ebb_rubber_band_inverse (double out,
+                         double d)
+{
+  if (out * d >= 1)
+    return INFINITY;
+
+  return out / (1 - out * d);
 }

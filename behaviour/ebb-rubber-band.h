@@ -12,3 +12,8 @@
  */
 double ebb_rubber_band (double amount,
                         double d);
+
+/* The amount that shows as OUT: what a finger that catches the band goes on from. For an OUT the band
+ * never reaches, 1 / d and more, it is infinite. */
+double ebb_rubber_band_inverse (double out,
+                                double d);

@@ -114,6 +114,8 @@ struct _PrielMediaViewer
   PrielMediaView  v;
   graphene_rect_t tile;
   gboolean        have_tile;
+  gboolean        open_pending;
+  guint           open_tick_id;
   gboolean        fading;
   gboolean        modal;
   gboolean        action_enabled[8];
@@ -317,9 +319,13 @@ make_item (PrielMediaViewer *self,
   if (!widget)
     return NULL;
 
+  /* The function gives its reference away, floating or not, as a GtkListBox's does. */
+  if (g_object_is_floating (widget))
+    g_object_ref_sink (widget);
   gtk_widget_set_can_target (widget, FALSE);
   gtk_widget_set_can_focus (widget, FALSE);
   gtk_widget_insert_before (widget, GTK_WIDGET (self), self->chrome);
+  g_object_unref (widget);
   return widget;
 }
 
@@ -416,6 +422,20 @@ resist (PrielMediaViewer *self,
   if (over <= 0 || extent <= 0)
     return value;
   return (value < 0 ? -1 : 1) * (limit + ebb_rubber_band (self->preset.rubber_band_c * over, 1.0 / extent));
+}
+
+/* The value that shows as SHOWN through resist (). */
+static double
+unresist (PrielMediaViewer *self,
+          double            shown,
+          double            limit,
+          double            extent)
+{
+  double over = fabs (shown) - limit;
+
+  if (over <= 0 || over >= extent)
+    return shown;
+  return (shown < 0 ? -1 : 1) * (limit + ebb_rubber_band_inverse (over, 1.0 / extent) / self->preset.rubber_band_c);
 }
 
 /* The rect of the item in a slot, and for the current one the clip of the hero. */
@@ -662,6 +682,10 @@ stop_animation (PrielMediaViewer *self)
     adw_animation_pause (self->anim);
     g_clear_object (&self->anim);
   }
+  if (self->open_tick_id)
+    gtk_widget_remove_tick_callback (GTK_WIDGET (self), self->open_tick_id);
+  self->open_tick_id = 0;
+  self->open_pending = FALSE;
   self->motion_info.running = FALSE;
 }
 
@@ -727,7 +751,8 @@ refresh_tile (PrielMediaViewer *self)
 {
   graphene_rect_t rect;
 
-  self->have_tile = self->tile_func && self->tile_func (self->position, &rect, self->tile_data);
+  /* Without a size the app has nothing to measure its tile against. */
+  self->have_tile = self->tile_func && area_w (self) > 0 && self->tile_func (self->position, &rect, self->tile_data);
   if (self->have_tile)
     self->tile = rect;
 }
@@ -763,9 +788,23 @@ drop (PrielMediaViewer *self)
 
 /* ---- the end of a settle ---- */
 
+static gboolean
+focus_within (PrielMediaViewer *self,
+              GtkRoot          *root)
+{
+  GtkWidget *focus = gtk_root_get_focus (root);
+
+  return focus && (focus == GTK_WIDGET (self) || gtk_widget_is_ancestor (focus, GTK_WIDGET (self)));
+}
+
+/* The app may let go of the viewer in a handler of either signal. */
 static void
 finish_close (PrielMediaViewer *self)
 {
+  GtkRoot *root = gtk_widget_get_root (GTK_WIDGET (self));
+
+  g_object_ref (self);
+
   self->open = FALSE;
   self->fading = FALSE;
   self->owner = PRIEL_MEDIA_OWNER_NONE;
@@ -781,9 +820,24 @@ finish_close (PrielMediaViewer *self)
   if (self->prev_focus && gtk_widget_get_root (self->prev_focus))
     gtk_widget_grab_focus (self->prev_focus);
   g_clear_weak_pointer (&self->prev_focus);
+  /* Closed, it covers nothing and is no stop for the focus. */
+  if (root && focus_within (self, root))
+    gtk_root_set_focus (root, NULL);
+  gtk_widget_set_can_focus (GTK_WIDGET (self), FALSE);
 
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_OPEN]);
   g_signal_emit (self, signals[SIGNAL_CLOSED], 0);
+
+  g_object_unref (self);
+}
+
+/* Closes with no motion: there is nothing left to show. */
+static void
+close_now (PrielMediaViewer *self)
+{
+  stop_animation (self);
+  self->pinch_active = FALSE;
+  finish_close (self);
 }
 
 static void
@@ -848,6 +902,25 @@ finish_settle (PrielMediaViewer *self)
   }
 }
 
+/* A key does not wait for a settle: it shows its end at once. FALSE when the viewer closed with it;
+ * then it may be gone. */
+static gboolean
+skip_settle (PrielMediaViewer *self)
+{
+  gboolean open;
+
+  g_object_ref (self);
+  if (self->open_pending) {
+    stop_animation (self);
+    finish_settle (self);
+  } else if (self->anim) {
+    adw_animation_skip (self->anim);
+  }
+  open = self->open;
+  g_object_unref (self);
+  return open;
+}
+
 static void
 progress_cb (double   value,
              gpointer user_data)
@@ -877,6 +950,13 @@ start_settle (PrielMediaViewer     *self,
   self->to = *to;
   self->kind = kind;
   self->motion_info = (PrielMediaMotion){ .running = TRUE, .value_from = 0, .value_to = 1, .initial_velocity = velocity, .damping = 1, .mass = 1, .stiffness = 1000, .epsilon = 0.001, .clamp = TRUE };
+
+  /* An app can show the viewer and open it in one go. The tile and the way out of it need a size. */
+  if (kind == SETTLE_OPEN && gtk_widget_get_root (GTK_WIDGET (self)) &&
+      (!gtk_widget_get_mapped (GTK_WIDGET (self)) || area_w (self) == 0)) {
+    self->open_pending = TRUE;
+    return;
+  }
 
   if (!gtk_widget_get_mapped (GTK_WIDGET (self)) || area_w (self) == 0 || views_equal (&self->from, &self->to)) {
     finish_settle (self);
@@ -947,6 +1027,30 @@ catch_settle (PrielMediaViewer *self)
   }
 }
 
+/* Whether a finger that is FINGER px along the logical axis is past the first or the last item. */
+static gboolean
+past_an_end (PrielMediaViewer *self,
+             double            finger)
+{
+  return (finger > 0 && self->position == 0) || (finger < 0 && self->position + 1 >= n_items (self));
+}
+
+/* The page that shows for that finger. */
+static double
+page_for (PrielMediaViewer *self,
+          double            finger)
+{
+  return past_an_end (self, finger) ? resist (self, finger, 0, area_w (self)) : finger;
+}
+
+/* And the finger for a page that shows. */
+static double
+finger_for (PrielMediaViewer *self,
+            double            page)
+{
+  return past_an_end (self, page) ? unresist (self, page, 0, area_w (self)) : page;
+}
+
 void
 priel_media_viewer_claim (PrielMediaViewer *self,
                           PrielMediaOwner   owner,
@@ -958,21 +1062,21 @@ priel_media_viewer_claim (PrielMediaViewer *self,
   self->device = device;
   self->start = self->v;
   self->finger = 0;
+  /* The origin is where the finger would have to be for what shows, or its first movement would put
+   * a view caught in the band through the band once more. */
+  if (owner == PRIEL_MEDIA_OWNER_PAGING) {
+    self->start.page = finger_for (self, self->v.page);
+  } else if (owner == PRIEL_MEDIA_OWNER_PAN) {
+    double mx, my;
+
+    pan_limits (self, self->v.zoom, &mx, &my);
+    self->start.pan_x = CLAMP (self->v.pan_x, -mx, mx);
+    self->start.page = finger_for (self, self->v.page + self->v.pan_x - self->start.pan_x);
+    self->start.pan_y = unresist (self, self->v.pan_y, my, area_h (self));
+  }
   if (owner == PRIEL_MEDIA_OWNER_PAGING || owner == PRIEL_MEDIA_OWNER_PAN)
     ensure_neighbours (self);
   gtk_widget_queue_draw (GTK_WIDGET (self));
-}
-
-/* The page that shows for a finger that is FINGER px along the logical axis. */
-static double
-page_for (PrielMediaViewer *self,
-          double            finger)
-{
-  double W = area_w (self);
-
-  if ((finger > 0 && self->position == 0) || (finger < 0 && self->position + 1 >= n_items (self)))
-    return (finger < 0 ? -1 : 1) * ebb_rubber_band (self->preset.rubber_band_c * fabs (finger), W > 0 ? 1.0 / W : 0);
-  return finger;
 }
 
 void
@@ -1032,9 +1136,6 @@ release_paging (PrielMediaViewer *self,
     dir = 0;
 
   rest_view (self, &to);
-  to.zoom = self->v.zoom;
-  to.pan_x = self->v.pan_x;
-  to.pan_y = self->v.pan_y;
 
   if (dir == 0) {
     pv = progress_velocity (vel, self->v.page, 0, extent);
@@ -1086,8 +1187,11 @@ begin_close (PrielMediaViewer *self,
     to.hero = self->v.hero;
     to.dx = self->v.dx;
     to.dy = self->v.dy;
-    self->fading = TRUE;
-    self->fade_from = MAX (self->v.reveal, VIEW_EPSILON);
+    /* A viewer that is still fading in goes back from the opacity it has. */
+    if (!self->fading) {
+      self->fading = TRUE;
+      self->fade_from = MAX (self->v.reveal, VIEW_EPSILON);
+    }
     start_settle (self, &to, SETTLE_CLOSE, 0);
   }
 }
@@ -1297,6 +1401,16 @@ zoom_about (PrielMediaViewer *self,
     view->pan_x = view->pan_y = 0;
 }
 
+/* A zoom goes on from a zoom that still runs, and any other settle ends first: the page is turned, the
+ * chrome is back. */
+static gboolean
+can_zoom (PrielMediaViewer *self)
+{
+  if (!self->open || self->owner != PRIEL_MEDIA_OWNER_NONE)
+    return FALSE;
+  return (self->anim && self->kind == SETTLE_ZOOM) || skip_settle (self);
+}
+
 static void
 zoom_to (PrielMediaViewer *self,
          double            z,
@@ -1305,9 +1419,7 @@ zoom_to (PrielMediaViewer *self,
 {
   PrielMediaView to;
 
-  if (!self->open)
-    return;
-  if (self->owner != PRIEL_MEDIA_OWNER_NONE)
+  if (!can_zoom (self))
     return;
   catch_settle (self);
   rest_view (self, &to);
@@ -1315,6 +1427,17 @@ zoom_to (PrielMediaViewer *self,
   zoom_about (self, &to, CLAMP (z, 1, self->preset.zoom_max), fx, fy);
   self->announce_zoom = TRUE;
   start_settle (self, &to, SETTLE_ZOOM, 0);
+}
+
+/* A step counts from the zoom the last one goes to, so that four quick presses are four steps. */
+static void
+zoom_by (PrielMediaViewer *self,
+         double            factor,
+         double            fx,
+         double            fy)
+{
+  if (can_zoom (self))
+    zoom_to (self, (self->anim ? self->to.zoom : self->v.zoom) * factor, fx, fy);
 }
 
 /* ---- paging by an action ---- */
@@ -1327,8 +1450,8 @@ step_to (PrielMediaViewer *self,
 
   if (!self->open || self->owner != PRIEL_MEDIA_OWNER_NONE)
     return;
-  if (self->anim)
-    adw_animation_skip (self->anim);
+  if (!skip_settle (self))
+    return;
   if ((direction < 0 && self->position == 0) || (direction > 0 && self->position + 1 >= n_items (self)))
     return;
 
@@ -1745,7 +1868,7 @@ wheel_cb (GtkEventControllerScroll *controller,
     x = self->pointer_x;
     y = self->pointer_y;
   }
-  zoom_to (self, dy < 0 ? self->v.zoom * step : self->v.zoom / step, x, y);
+  zoom_by (self, dy < 0 ? step : 1 / step, x, y);
   return GDK_EVENT_STOP;
 }
 
@@ -1783,6 +1906,9 @@ arrow_cb (GtkWidget         *widget,
   g_variant_get (args, "(ii)", &dx, &dy);
   if (!self->open || self->owner != PRIEL_MEDIA_OWNER_NONE)
     return GDK_EVENT_PROPAGATE;
+  /* A pan in the middle of a zoom would leave the zoom there. */
+  if (!skip_settle (self))
+    return GDK_EVENT_STOP;
 
   if (!is_zoomed (self)) {
     if (dx == 0)
@@ -1791,7 +1917,6 @@ arrow_cb (GtkWidget         *widget,
     return GDK_EVENT_STOP;
   }
 
-  catch_settle (self);
   to = self->v;
   pan_limits (self, to.zoom, &mx, &my);
   /* The arrow moves the window over the picture, so the picture goes the other way. */
@@ -1822,11 +1947,49 @@ action_cb (GtkWidget          *widget,
   else if (g_str_equal (action_name, "viewer.last"))
     jump_to (self, n_items (self) ? n_items (self) - 1 : 0);
   else if (g_str_equal (action_name, "viewer.zoom-in"))
-    zoom_to (self, self->v.zoom * step, W / 2, H / 2);
+    zoom_by (self, step, W / 2, H / 2);
   else if (g_str_equal (action_name, "viewer.zoom-out"))
-    zoom_to (self, self->v.zoom / step, W / 2, H / 2);
+    zoom_by (self, 1 / step, W / 2, H / 2);
   else if (g_str_equal (action_name, "viewer.zoom-reset"))
     zoom_to (self, 1, W / 2, H / 2);
+}
+
+/* ---- the opening ---- */
+
+/* Nothing shows yet: the item waits at the start of its grow or its fade. */
+static void
+show_opening (PrielMediaViewer *self)
+{
+  self->v = (PrielMediaView){ 0, 0, 0, 0, 0, 1, 0, 0 };
+  self->fading = !self->have_tile || reduced_motion (self);
+  if (self->fading) {
+    self->v.hero = 1;
+    self->fade_from = 1;
+  }
+  apply_view (self);
+}
+
+static gboolean
+open_tick_cb (GtkWidget           *widget,
+              GdkFrameClock *clock G_GNUC_UNUSED,
+              gpointer data        G_GNUC_UNUSED)
+{
+  PrielMediaViewer *self = PRIEL_MEDIA_VIEWER (widget);
+  PrielMediaView    to = { 0, 0, 0, 1, 1, 1, 0, 0 };
+
+  self->open_tick_id = 0;
+  refresh_tile (self);
+  show_opening (self);
+  start_settle (self, &to, SETTLE_OPEN, 0);
+  return G_SOURCE_REMOVE;
+}
+
+/* In the next frame, because this one is being laid out. */
+static void
+start_pending_open (PrielMediaViewer *self)
+{
+  if (self->open_pending && !self->open_tick_id && gtk_widget_get_mapped (GTK_WIDGET (self)) && area_w (self) > 0)
+    self->open_tick_id = gtk_widget_add_tick_callback (GTK_WIDGET (self), open_tick_cb, NULL, NULL);
 }
 
 /* ---- widget ---- */
@@ -1869,6 +2032,7 @@ size_allocate (GtkWidget   *widget,
   }
 
   gtk_widget_allocate (self->chrome, width, height, -1, NULL);
+  start_pending_open (self);
 }
 
 static void
@@ -1920,6 +2084,7 @@ map (GtkWidget *widget)
 {
   GTK_WIDGET_CLASS (priel_media_viewer_parent_class)->map (widget);
   update_actions (PRIEL_MEDIA_VIEWER (widget));
+  start_pending_open (PRIEL_MEDIA_VIEWER (widget));
 }
 
 static void
@@ -1938,8 +2103,8 @@ unmap (GtkWidget *widget)
     self->to = to;
     self->kind = SETTLE_REST;
     finish_settle (self);
-  } else if (self->anim && adw_animation_get_state (self->anim) == ADW_ANIMATION_PLAYING) {
-    adw_animation_skip (self->anim);
+  } else {
+    skip_settle (self);
   }
 
   GTK_WIDGET_CLASS (priel_media_viewer_parent_class)->unmap (widget);
@@ -1984,28 +2149,33 @@ items_changed_cb (GListModel *model G_GNUC_UNUSED,
                   guint             added,
                   PrielMediaViewer *self)
 {
-  guint n = n_items (self);
+  guint    was = self->position;
+  gboolean before = position + removed <= was; /* the item that shows is still there, maybe elsewhere */
+  gboolean beside = before ? position + removed == was : position == was + 1;
+  gboolean moving = self->owner != PRIEL_MEDIA_OWNER_NONE || self->motion_info.running;
 
   if (!self->open)
     return;
 
-  if (n == 0) {
-    drop (self);
-    clear_items (self);
-    finish_close (self);
+  if (n_items (self) == 0) {
+    close_now (self);
     return;
   }
 
-  if (position < self->position && removed != added) {
-    self->position = (guint) CLAMP ((gint64) self->position + (gint64) added - (gint64) removed, 0, (gint64) n - 1);
-    drop (self);
-    g_object_notify_by_pspec (G_OBJECT (self), props[PROP_POSITION]);
-  } else if (position <= self->position + 1 && position + MAX (removed, 1) >= self->position) {
+  if (before) {
+    self->position += added - removed;
+    self->land_pos += added - removed;
+  }
+  /* M18: the item that shows is another one now, or one that moves next to it. A change anywhere else
+   * leaves the view, and a zoom, alone. */
+  if ((!before && position <= was) || (beside && moving)) {
     drop (self);
   } else {
     update_counter (self);
     update_actions (self);
   }
+  if (self->position != was)
+    g_object_notify_by_pspec (G_OBJECT (self), props[PROP_POSITION]);
 }
 
 /* ---- construction ---- */
@@ -2017,11 +2187,6 @@ set_model_internal (PrielMediaViewer *self,
   if (self->model == model)
     return;
 
-  if (self->open) {
-    stop_animation (self);
-    self->owner = PRIEL_MEDIA_OWNER_NONE;
-    finish_close (self);
-  }
   if (self->model)
     g_signal_handlers_disconnect_by_func (self->model, items_changed_cb, self);
   g_set_object (&self->model, model);
@@ -2334,6 +2499,7 @@ priel_media_viewer_init (PrielMediaViewer *self)
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
   gtk_widget_set_can_target (GTK_WIDGET (self), FALSE);
   gtk_widget_set_focusable (GTK_WIDGET (self), TRUE);
+  gtk_widget_set_can_focus (GTK_WIDGET (self), FALSE);
   gtk_accessible_update_property (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Media viewer"), -1);
 
   self->dimming = private_node ("dimming");
@@ -2510,11 +2676,9 @@ priel_media_viewer_bind_model (PrielMediaViewer                *self,
   g_return_if_fail (PRIEL_IS_MEDIA_VIEWER (self));
   g_return_if_fail (model == NULL || G_IS_LIST_MODEL (model));
 
-  if (self->open) {
-    stop_animation (self);
-    self->owner = PRIEL_MEDIA_OWNER_NONE;
-    finish_close (self);
-  }
+  g_object_ref (self);
+  if (self->open)
+    close_now (self);
   if (self->create_free)
     self->create_free (self->create_data);
   self->create_func = create_widget_func;
@@ -2523,6 +2687,7 @@ priel_media_viewer_bind_model (PrielMediaViewer                *self,
 
   set_model_internal (self, model);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_MODEL]);
+  g_object_unref (self);
 }
 
 /**
@@ -2566,23 +2731,18 @@ begin_open (PrielMediaViewer *self,
   show_position (self, position);
   if (from_func)
     refresh_tile (self);
-  self->v = (PrielMediaView){ 0, 0, 0, 0, 0, 1, 0, 0 };
   self->chrome_before = TRUE;
   set_chrome_state (self, FALSE);
   self->modal = TRUE;
   gtk_accessible_update_property (GTK_ACCESSIBLE (self), GTK_ACCESSIBLE_PROPERTY_MODAL, TRUE, -1);
 
-  if (!self->have_tile || reduced_motion (self)) {
-    self->v.hero = 1;
-    self->fading = TRUE;
-    self->fade_from = 1;
-  }
-  apply_view (self);
+  show_opening (self);
 
   root = gtk_widget_get_root (GTK_WIDGET (self));
   g_clear_weak_pointer (&self->prev_focus);
   if (root && gtk_root_get_focus (root) && !gtk_widget_is_ancestor (gtk_root_get_focus (root), GTK_WIDGET (self)))
     g_set_weak_pointer (&self->prev_focus, gtk_root_get_focus (root));
+  gtk_widget_set_can_focus (GTK_WIDGET (self), TRUE);
   gtk_widget_grab_focus (GTK_WIDGET (self));
 }
 
@@ -2627,10 +2787,8 @@ priel_media_viewer_close (PrielMediaViewer *self)
 {
   g_return_if_fail (PRIEL_IS_MEDIA_VIEWER (self));
 
-  if (!self->open)
+  if (!self->open || (self->anim && self->kind == SETTLE_CLOSE))
     return;
-  if (self->anim)
-    adw_animation_pause (self->anim);
   stop_animation (self);
   self->owner = PRIEL_MEDIA_OWNER_NONE;
   self->pinch_active = FALSE;
