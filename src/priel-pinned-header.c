@@ -91,6 +91,7 @@ struct _PrielPinnedHeader
   GtkWidget *focus_root;
   gulong     focus_handler;
   gboolean   focus_moved;
+  int        width, allocated_height;
 
   guint    warned;
   gboolean slice_set;
@@ -179,15 +180,21 @@ header_bind (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
     g_hash_table_insert (self->live, inner, header);
 }
 
+static gboolean
+is_header (gpointer key G_GNUC_UNUSED,
+           gpointer     value,
+           gpointer     header)
+{
+  return value == header;
+}
+
 static void
 header_unbind (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
                GtkListHeader                    *header,
                PrielPinnedHeader                *self)
 {
-  GtkWidget *inner = gtk_list_header_get_child (header);
-
-  if (inner)
-    g_hash_table_remove (self->live, inner);
+  /* By the header: the app's own unbind may have taken the child out already. */
+  g_hash_table_foreach_remove (self->live, is_header, header);
 }
 
 static void
@@ -387,6 +394,9 @@ usable (PrielPinnedHeader *self)
   GtkSelectionModel  *model = gtk_list_view_get_model (self->child);
   GtkListItemFactory *factory = gtk_list_view_get_header_factory (self->child);
 
+  /* No model yet, so no rows. */
+  if (!model)
+    return FALSE;
   if (!GTK_IS_SECTION_MODEL (model)) {
     warn_once (self, WARN_MODEL, "the list's model is not a GtkSectionModel");
     return FALSE;
@@ -434,21 +444,19 @@ place_copy (PrielPinnedHeader *self,
   }
 }
 
-/* Steps 2 to 7 of "Where the position comes from". */
-static void
-update_pin (PrielPinnedHeader *self,
-            int                width,
-            int                height)
+/* Steps 2 to 7 of "Where the position comes from". FALSE when nothing is pinned. */
+static gboolean
+pin (PrielPinnedHeader *self,
+     int                width,
+     int                height)
 {
   GtkWidget     *list = GTK_WIDGET (self->child);
   GtkWidget     *t, *h, *n, *header;
   GtkListHeader *live;
   int            top, bottom, y, cue_min;
 
-  unpin (self);
-
   if (!usable (self))
-    return;
+    return FALSE;
 
   for (t = gtk_widget_get_first_child (list); t; t = gtk_widget_get_next_sibling (t)) {
     if (gtk_widget_get_child_visible (t) && top_of (self, t, NULL, &bottom) && bottom > 0)
@@ -458,10 +466,10 @@ update_pin (PrielPinnedHeader *self,
   for (h = t; h && !header_of (self, h); h = gtk_widget_get_prev_sibling (h))
     ;
   if (!h)
-    return;
+    return FALSE;
 
   if (gtk_widget_get_child_visible (h) && top_of (self, h, &top, NULL) && top >= 0)
-    return;
+    return FALSE;
 
   live = header_of (self, h);
   self->start = gtk_list_header_get_start (live);
@@ -481,17 +489,16 @@ update_pin (PrielPinnedHeader *self,
     header = copy_header (self);
   }
   if (!header)
-    return;
+    return FALSE;
 
   gtk_widget_measure (header, GTK_ORIENTATION_VERTICAL, width, NULL, &self->height, NULL, NULL);
   if (self->height <= 0 || self->height * 2 > height)
-    return;
+    return FALSE;
 
   /* A header taller than its copy (a first section whose header carries a large title that the copy
    * leaves out) is pinned when its heading reaches the top, not when its top does. */
-  if (gtk_widget_get_child_visible (h) && top_of (self, h, &top, NULL) &&
-      top + MAX (0, gtk_widget_get_height (h) - self->height) >= 0)
-    return;
+  if (gtk_widget_get_child_visible (h) && top_of (self, h, NULL, &bottom) && bottom >= self->height)
+    return FALSE;
 
   y = 0;
   for (n = gtk_widget_get_next_sibling (h); n && !header_of (self, n); n = gtk_widget_get_next_sibling (n))
@@ -499,12 +506,11 @@ update_pin (PrielPinnedHeader *self,
   if (n && gtk_widget_get_child_visible (n) && top_of (self, n, &top, NULL))
     y = MIN (0, top - self->height);
 
+  if (self->height + y <= 0)
+    return FALSE;
+
   self->offset = y;
   self->strip = self->height + y;
-  if (self->strip <= 0) {
-    self->strip = 0;
-    return;
-  }
 
   self->pinned = TRUE;
   gtk_widget_set_child_visible (self->copy, TRUE);
@@ -515,6 +521,51 @@ update_pin (PrielPinnedHeader *self,
   gtk_widget_set_child_visible (self->cue, TRUE);
   gtk_widget_allocate (self->cue, width, self->cue_height, -1,
                        gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (0, self->strip)));
+  return TRUE;
+}
+
+/* The copy stays shown from one position to the next. Hiding it in between would unmap it, and an
+ * unmap takes the press and the hover from a button in the header. */
+static void
+update_pin (PrielPinnedHeader *self,
+            int                width,
+            int                height)
+{
+  if (!pin (self, width, height))
+    unpin (self);
+}
+
+/* The row that has the focus. */
+static GtkWidget *
+focused_row (PrielPinnedHeader *self)
+{
+  GtkRoot   *root = gtk_widget_get_root (GTK_WIDGET (self));
+  GtkWidget *r = root ? gtk_root_get_focus (root) : NULL;
+
+  while (r && gtk_widget_get_parent (r) != GTK_WIDGET (self->child))
+    r = gtk_widget_get_parent (r);
+  return r;
+}
+
+/* Whether the list, which was at its start and has scrolled by MOVED, only anchored on its first
+ * row, which hides the first header or a part of it. Allocated for the first time it puts the row's
+ * upper edge at the top, and when its size or its content changed (RELAID) it stops anywhere before
+ * that. A list that goes to a row the app asked for changes neither, and one that goes to the focus
+ * needs the way it went. */
+static gboolean
+anchored_on_first_row (PrielPinnedHeader *self,
+                       double             moved,
+                       gboolean           relaid,
+                       int                height)
+{
+  GtkWidget *header = first_header (self, GTK_WIDGET (self->child));
+  GtkWidget *row = header ? gtk_widget_get_next_sibling (header) : NULL;
+  GtkWidget *focus = self->focus_moved ? focused_row (self) : NULL;
+  int        top, bottom;
+
+  if (!row || !gtk_widget_get_child_visible (row) || !top_of (self, row, &top, NULL) || top < 0 || (top > 0 && !relaid))
+    return FALSE;
+  return !focus || !top_of (self, focus, NULL, &bottom) || bottom + moved <= height;
 }
 
 /* A list view scrolls a row that takes the focus to its own upper edge, which is under the
@@ -522,13 +573,9 @@ update_pin (PrielPinnedHeader *self,
 static gboolean
 move_focus_out (PrielPinnedHeader *self)
 {
-  GtkRoot   *root = gtk_widget_get_root (GTK_WIDGET (self));
-  GtkWidget *r = root ? gtk_root_get_focus (root) : NULL;
+  GtkWidget *r = focused_row (self);
   int        top;
   double     value;
-
-  while (r && gtk_widget_get_parent (r) != GTK_WIDGET (self->child))
-    r = gtk_widget_get_parent (r);
 
   if (!r || !self->pinned || !self->vadjustment || !gtk_widget_get_child_visible (r) ||
       !top_of (self, r, &top, NULL) || top >= self->height)
@@ -546,7 +593,8 @@ priel_pinned_header_size_allocate (GtkWidget *widget,
                                    int        baseline)
 {
   PrielPinnedHeader *self = PRIEL_PINNED_HEADER (widget);
-  double             start_value;
+  double             start_value, upper;
+  gboolean           relaid;
 
   if (!self->child) {
     unpin (self);
@@ -554,12 +602,18 @@ priel_pinned_header_size_allocate (GtkWidget *widget,
   }
 
   start_value = self->vadjustment ? gtk_adjustment_get_value (self->vadjustment) : 0;
+  upper = self->vadjustment ? gtk_adjustment_get_upper (self->vadjustment) : 0;
+  relaid = width != self->width || height != self->allocated_height;
+  self->width = width;
+  self->allocated_height = height;
   gtk_widget_allocate (GTK_WIDGET (self->child), width, height, baseline, NULL);
+  relaid |= self->vadjustment && gtk_adjustment_get_upper (self->vadjustment) != upper;
 
   /* A list view anchors on its first row when it is allocated at the start, which scrolls the
    * first header out of view. The start stays the start. */
   if (self->vadjustment && !self->jumping && start_value <= gtk_adjustment_get_lower (self->vadjustment) &&
-      gtk_adjustment_get_value (self->vadjustment) > start_value) {
+      gtk_adjustment_get_value (self->vadjustment) > start_value &&
+      anchored_on_first_row (self, gtk_adjustment_get_value (self->vadjustment) - start_value, relaid, height)) {
     gtk_adjustment_set_value (self->vadjustment, start_value);
     gtk_widget_allocate (GTK_WIDGET (self->child), width, height, baseline, NULL);
   }
