@@ -1,6 +1,6 @@
 {
   "name": "@atoll-os/priel",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Priel, touch-first Adwaita widgets for GTK 4: the native library and typelib as per-platform packages. Contains no binary itself and no JavaScript.",
   "files": [
     "README.md",
@@ -15,10 +15,10 @@
     ]
   },
   "optionalDependencies": {
-    "@atoll-os/priel-linux-x64": "0.0.3",
-    "@atoll-os/priel-linux-arm64": "0.0.3",
-    "@atoll-os/priel-darwin-arm64": "0.0.3",
-    "@atoll-os/priel-darwin-x64": "0.0.3"
+    "@atoll-os/priel-linux-x64": "0.0.4",
+    "@atoll-os/priel-linux-arm64": "0.0.4",
+    "@atoll-os/priel-darwin-arm64": "0.0.4",
+    "@atoll-os/priel-darwin-x64": "0.0.4"
   },
   "license": "LGPL-2.1-or-later",
   "repository": {
