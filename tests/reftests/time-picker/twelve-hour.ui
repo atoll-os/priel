@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- twelve-hour: 19:06 on the twelve-hour clock -->
+<interface>
+  <object class="PrielTimePicker" id="root">
+    <property name="seconds">68760</property>
+    <property name="twelve-hour">True</property>
+  </object>
+</interface>

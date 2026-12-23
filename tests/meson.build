@@ -1094,3 +1094,73 @@ if vapi and add_languages('vala', required: get_option('vapi'), native: false)
   )
   test('vala smoke', vala_smoke, suite: 'introspection')
 endif
+
+# The values and the typing table of docs/design/time-picker.md as vectors.
+test('time-picker rules',
+  executable('test-time-picker-rules',
+    'time-picker-rules.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'core',
+  timeout: 120,
+  is_parallel: false,
+)
+
+# PrielTimePicker against its stock-widget reference, one .ui pair per state
+# (docs/design/time-picker.md "States"): exact, in LTR and RTL.
+time_picker_reftest = executable('time-picker-reftest',
+  'time-picker-reftest.c',
+  link_with: render_lib,
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+time_picker_dir = meson.current_source_dir() / 'reftests' / 'time-picker'
+foreach state : [ 'time', 'twelve-hour', 'duration', 'focused' ]
+  foreach dir : [ 'ltr', 'rtl' ]
+    test('reftest time-picker: ' + state + ' ' + dir, time_picker_reftest,
+      args: [ time_picker_dir / state + '.ui', meson.current_build_dir() / 'time-picker-' + state + '-' + dir + '.diff.png', dir ],
+      suite: 'visual',
+      is_parallel: false,
+    )
+  endforeach
+endforeach
+
+# Its keys, typing, values and geometry.
+test('time-picker',
+  executable('test-time-picker',
+    'time-picker.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
+# Its numbers under a finger.
+if have_inject
+  test('time-picker touch',
+    executable('test-time-picker-touch',
+      'time-picker-touch.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+    ),
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
+endif
+
+# PrielTimePicker and assistive technology.
+test('a11y time-picker',
+  executable('test-a11y-time-picker',
+    'a11y-time-picker.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)

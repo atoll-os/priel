@@ -906,6 +906,31 @@ sources. *Measured* means stock widgets under `dev/headless-run` with libadwaita
 - *Measured:* a header bar in a toolbar view is 46 px with its flat or stock close button
   34 × 34 px, 6 px from the top and the end edge, inline, in a dialog and in a sheet.
 
+## Time picker (read for P101)
+
+Read 2026-12-23. libadwaita's plan for a time picker, libadwaita#1001, has a drawing and no code, and
+points at GNOME Settings, whose editor (`panels/common/cc-timelike-*` on `main`) is therefore the
+source for the look. No value was added.
+
+- **Digits:** 32 pt, weight 300, tabular figures (`cc-timelike-entry.c`, set as Pango attributes).
+- **Separator:** U+2236 RATIO between hours and minutes (`cc-timelike-entry.c`).
+- **Arrows:** `go-up-symbolic` and `go-down-symbolic` in flat circular buttons, 6 px from the field
+  (`cc-timelike-editor.blp`). They step by one and go round.
+- **AM and PM:** libadwaita#1001 draws a flat vertical `AdwToggleGroup`; Settings has one button that
+  switches.
+- **The field:** the node `entry`: at least 34 px high, 9 px of padding at the sides, radius 9 px, 10 %
+  of `currentColor`; a 1 px inset border under high contrast; the focus ring by `:focus-within`.
+- **The selected number:** `selection:focus-within`, 30 % of the accent colour (`_common.scss`, "Text
+  selection").
+- **A held arrow:** GTK's long press, 500 ms, then a step every 50 ms (`gtkspinbutton.c`,
+  `TIMEOUT_REPEAT`).
+- **A press on a control inside a scroller:** `GtkRange` claims a press on its slider at once, without
+  waiting for a direction (`gtkrange.c`, `gtk_range_drag_gesture_begin`).
+- **The on-screen keyboard:** an input method context that gets the focus sends
+  `zwp_text_input_v3.enable` (`gtkimcontextwayland.c`, `gtk_im_context_wayland_focus_in`).
+- **Reused:** the scroll preset's fling, the band with `c` = 0.55 ("Scrolling"), the navigation spring
+  ("Springs").
+
 ## Additions (Priel's own values)
 
 Adwaita has no answer for some phone motion and feedback. Since 2026-11-30 Priel may add a value

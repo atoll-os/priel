@@ -21,6 +21,12 @@ if (!chip || !pane || chip.label !== "Unread" || pane.presentation !== Priel.Ada
     throw new Error("Priel.FilterChip or Priel.AdaptivePane did not construct");
 print("FilterChip and AdaptivePane construct");
 
+const time = new Priel.TimePicker({ mode: Priel.TimePickerMode.DURATION, seconds: 5400 });
+time.show_seconds = true;
+if (!time || time.seconds !== 5400 || Priel.TimeColumn)
+    throw new Error("Priel.TimePicker did not construct, or its column is public");
+print("TimePicker constructs");
+
 const inset = new Priel.KeyboardInset({ window: new Gtk.Window() });
 if (!inset || inset.inset !== 0 || !(inset.window instanceof Gtk.Window))
     throw new Error("Priel.KeyboardInset did not construct");

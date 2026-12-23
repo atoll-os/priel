@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- duration: 1:30:00 -->
+<interface>
+  <object class="PrielTimePicker" id="root">
+    <property name="mode">duration</property>
+    <property name="show-seconds">True</property>
+    <property name="seconds">5400</property>
+  </object>
+</interface>

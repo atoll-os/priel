@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Pascal Garber -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- time: 19:06 on the 24-hour clock -->
+<interface>
+  <object class="PrielTimePicker" id="root">
+    <property name="seconds">68760</property>
+  </object>
+</interface>
