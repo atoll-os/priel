@@ -25,6 +25,12 @@ adw_dep = dependency('libadwaita-1', version: '>= 1.9')
 gi_scanner = find_program('g-ir-scanner', required: get_option('introspection'))
 introspection = gi_scanner.found()
 
+vapigen = find_program('vapigen', required: get_option('vapi').disable_auto_if(not introspection))
+vapi = vapigen.found()
+if vapi and not introspection
+  error('The Vala bindings are made from the introspection data: -Dvapi=enabled needs -Dintrospection=enabled')
+endif
+
 add_project_arguments('-DG_LOG_DOMAIN="Priel"', language: 'c')
 add_project_arguments(
   '-DGDK_VERSION_MIN_REQUIRED=GDK_VERSION_4_22',
@@ -53,6 +59,7 @@ subdir('po')
 
 summary({
   'introspection': introspection,
+  'vapi': vapi,
   'documentation': get_option('documentation'),
   'tests': get_option('tests'),
   'examples': get_option('examples'),

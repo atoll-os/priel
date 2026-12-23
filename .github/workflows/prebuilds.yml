@@ -51,7 +51,7 @@ jobs:
         run: pkg-config --modversion gtk4 libadwaita-1
       - name: Build
         run: |
-          meson setup build --buildtype=release -Dintrospection=enabled -Ddocumentation=false -Dtests=false -Dexamples=false
+          meson setup build --buildtype=release -Dintrospection=enabled -Dvapi=disabled -Ddocumentation=false -Dtests=false -Dexamples=false
           meson compile -C build
       - name: Stage
         run: node dev/prebuilds/stage-prebuild.mjs --build-dir build
@@ -98,7 +98,7 @@ jobs:
           pkg-config --atleast-version=1.9 libadwaita-1
       - name: Build
         run: |
-          meson setup build --buildtype=release -Dintrospection=enabled -Ddocumentation=false -Dtests=false -Dexamples=false
+          meson setup build --buildtype=release -Dintrospection=enabled -Dvapi=disabled -Ddocumentation=false -Dtests=false -Dexamples=false
           meson compile -C build
       - name: Stage
         run: node dev/prebuilds/stage-prebuild.mjs --build-dir build

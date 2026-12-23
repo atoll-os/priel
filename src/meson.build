@@ -142,6 +142,14 @@ if introspection
     extra_args: [ '--quiet', '--warn-all', '-DPRIEL_COMPILATION' ],
   )
 
+  if vapi
+    priel_vapi = gnome.generate_vapi('priel-' + apiversion,
+      sources: priel_gir[0],
+      packages: [ 'gtk4', 'libadwaita-1' ],
+      install: true,
+    )
+  endif
+
   if get_option('tests')
     gjs = find_program('gjs', required: false)
     if gjs.found()
