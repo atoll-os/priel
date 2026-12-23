@@ -636,7 +636,7 @@ and a failing exit status.
 | `deleted` | | row 4 gone, the toast showing |
 | `empty` | | the status page |
 | `pulling` | Pull to Refresh | the list held 48 px down, not armed |
-| `armed` | Pull to Refresh | a pull of 96 px, the list 79 px down, armed |
+| `armed` | Pull to Refresh | a pull of 200 px, past the arm distance of 144 px, armed |
 | `refreshing` | Pull to Refresh | the holding gap with the spinner, held for as long as the window is open |
 | `refreshed` | Pull to Refresh | the first waiting message at the top |
 | `pushed` | | row 4's message page |

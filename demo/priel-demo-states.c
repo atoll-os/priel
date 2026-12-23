@@ -82,7 +82,7 @@ apply_cb (gpointer data)
   else if (g_str_equal (state, "pulling"))
     hold_pull (window, 48);
   else if (g_str_equal (state, "armed"))
-    hold_pull (window, 96);
+    hold_pull (window, 200);
 
   g_object_remove_weak_pointer (G_OBJECT (window), (gpointer *) &pending->window);
   g_free (pending->state);
