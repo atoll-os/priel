@@ -353,6 +353,26 @@ test_leaves_the_start (gconstpointer data)
   pin_fixture_finish (&f);
 }
 
+/* From the start to the far end of a long list, as the End key goes (#24). */
+static void
+test_start_to_end (gconstpointer data)
+{
+  static const guint tens[] = { 50, 50, 50, 50, 50, 50, 50, 50, 50, 50 };
+  PinFixture         f;
+  gboolean           key = GPOINTER_TO_INT (data);
+
+  pin_fixture_init (&f, tens, G_N_ELEMENTS (tens), "rich-list");
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), ==, 0);
+  if (key)
+    g_assert_true (gtk_widget_activate_action (GTK_WIDGET (f.list), "list.scroll-to-item", "u", 499));
+  else
+    gtk_list_view_scroll_to (f.list, 499, GTK_LIST_SCROLL_FOCUS, NULL);
+  pin_spin (300);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), >=,
+                     gtk_adjustment_get_upper (f.adj) - gtk_adjustment_get_page_size (f.adj) - 1);
+  pin_fixture_finish (&f);
+}
+
 /* A row that is cut off at the lower edge comes in whole, however short the way: here 30 px, less than
  * the first header. */
 static void
@@ -467,6 +487,8 @@ main (int argc, char *argv[])
   g_test_add_data_func ("/pinned-header-motion/leaves-the-start/focus", GINT_TO_POINTER (1), test_leaves_the_start);
   g_test_add_data_func ("/pinned-header-motion/leaves-the-start/app", GINT_TO_POINTER (0), test_leaves_the_start);
   g_test_add_func ("/pinned-header-motion/opens-at-the-start", test_opens_at_the_start);
+  g_test_add_data_func ("/pinned-header-motion/start-to-end/scroll-to", GINT_TO_POINTER (0), test_start_to_end);
+  g_test_add_data_func ("/pinned-header-motion/start-to-end/action", GINT_TO_POINTER (1), test_start_to_end);
   g_test_add_func ("/pinned-header-motion/short-scroll-to", test_short_scroll_to);
   g_test_add_func ("/pinned-header-motion/tall-first-header", test_tall_first_header);
   g_test_add_func ("/pinned-header-motion/copy-stays-mapped", test_copy_stays_mapped);
