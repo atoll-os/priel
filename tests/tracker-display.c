@@ -10,7 +10,7 @@
 #include <adwaita.h>
 #include <math.h>
 
-#include "ebb-swipe-tracker.h"
+#include "ebb-swipe-tracker-private.h"
 #include "priel-adwaita-preset.h"
 #include "priel-test-inject.h"
 #include "priel-test-log.h"
@@ -225,6 +225,39 @@ test_dispose_during_gesture (void)
   g_object_unref (t);
 }
 
+/* A two-finger scroll across the axis is refused. When it ends, the tracker is ready again: a
+ * laptop without a touchscreen has no other event that could wake it. */
+static void
+test_refused_scroll_ends (void)
+{
+  Seen             seen = { 0 };
+  GtkWidget       *area = fill ();
+  EbbSwipeTracker *t = attach (area, GTK_ORIENTATION_HORIZONTAL, &seen);
+  GListModel      *controllers = gtk_widget_observe_controllers (area);
+  guint            told = 0;
+
+  ebb_swipe_tracker_feed_scroll (t, 0.5, 10, 0);
+  g_assert_cmpint (ebb_swipe_tracker_get_state (t), ==, EBB_SWIPE_STATE_REJECTED);
+  for (guint i = 0; i < g_list_model_get_n_items (controllers); i++) {
+    GtkEventController *c = g_list_model_get_item (controllers, i);
+
+    if (GTK_IS_EVENT_CONTROLLER_SCROLL (c)) {
+      g_signal_emit_by_name (c, "scroll-end");
+      told++;
+    }
+    g_object_unref (c);
+  }
+  g_assert_cmpuint (told, ==, 1);
+  g_assert_cmpint (ebb_swipe_tracker_get_state (t), ==, EBB_SWIPE_STATE_IDLE);
+  ebb_swipe_tracker_feed_scroll (t, 10, 0, 100);
+  g_assert_cmpuint (seen.begins, ==, 1);
+
+  g_object_unref (controllers);
+  g_object_unref (t);
+  g_object_ref_sink (area);
+  g_object_unref (area);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -236,5 +269,6 @@ main (int   argc,
   g_test_add_func ("/tracker-display/other-axis-leaves-scrolling", test_other_axis_leaves_scrolling);
   g_test_add_func ("/tracker-display/disabled-direction-pops", test_disabled_direction_pops);
   g_test_add_func ("/tracker-display/dispose-during-gesture", test_dispose_during_gesture);
+  g_test_add_func ("/tracker-display/refused-scroll-ends", test_refused_scroll_ends);
   return g_test_run ();
 }
