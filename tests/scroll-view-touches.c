@@ -5,10 +5,11 @@
 
 /* PrielScrollView on real widgets, fed by touch injected through the private compositor
  * (bench/inject): the traces of docs/design/scroll-view.md "The gesture", "Fling" and "Meeting the
- * others". A flick coasts after the lift, a second flick on the coast adds to it, a sideways drag on
+ * others". A flick coasts after the lift, a second flick on the coast stands alone, a sideways drag on
  * a vertical list is not the view's, and a PrielRefreshView around it keeps its pull. */
 
 #include <adwaita.h>
+#include <glib/gstdio.h>
 #include <math.h>
 #include <priel.h>
 
@@ -402,6 +403,143 @@ test_fling_bounce_at_top_never_arms (void)
   gtk_window_destroy (GTK_WINDOW (f.window));
 }
 
+/* Replays samples written here: "t_ms x y id" a line. */
+static void
+inject_samples (GString *samples)
+{
+  char   *path = NULL;
+  GError *error = NULL;
+  int     fd = g_file_open_tmp ("priel-XXXXXX.trace", &path, &error);
+
+  g_assert_no_error (error);
+  close (fd);
+  g_file_set_contents (path, samples->str, (gssize) samples->len, &error);
+  g_assert_no_error (error);
+  priel_test_inject_trace (path, 1000);
+  g_unlink (path);
+  g_free (path);
+  g_string_free (samples, TRUE);
+}
+
+/* One touch from Y0 to Y1 between two times, a sample every 8 ms, without the down and the up. */
+static void
+stroke (GString *samples, int from_ms, int to_ms, double y0, double y1)
+{
+  for (int t = from_ms; t <= to_ms; t += 8)
+    g_string_append_printf (samples, "%d 180 %d 0\n", t, (int) (y0 + (y1 - y0) * (t - from_ms) / MAX (1, to_ms - from_ms)));
+}
+
+/* A second finger that taps before the first has moved. GTK ends a one-finger gesture while the
+ * second is down and begins it again when that lifts. */
+static void
+test_second_finger_leaves_the_first (void)
+{
+  Fixture  f;
+  GString *samples = g_string_new ("0 180 600 0\n40 300 300 1\n");
+
+  fixture_init (&f, FALSE);
+  stroke (samples, 48, 152, 600, 600);
+  g_string_append (samples, "160 300 300 1\n");
+  stroke (samples, 168, 448, 600, 320);
+  stroke (samples, 456, 640, 320, 320);
+  inject_samples (samples);
+  settle (&f);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, 200);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+}
+
+typedef struct
+{
+  GtkAdjustment *adj;
+  double         value, rest;
+  guint          still;
+} Rest;
+
+/* Notes where the content stood still for the last time, 300 ms or more. */
+static gboolean
+note_rest (gpointer data)
+{
+  Rest  *r = data;
+  double value = gtk_adjustment_get_value (r->adj);
+
+  r->still = fabs (value - r->value) < 1 ? r->still + 1 : 0;
+  r->value = value;
+  if (r->still == 30 && r->rest < 1)
+    r->rest = value > 1 ? value : 0;
+  return G_SOURCE_CONTINUE;
+}
+
+/* A finger that catches a coasting list and rests on it still holds it. */
+static void
+test_held_catch_still_drags (void)
+{
+  Fixture  f;
+  GString *samples = g_string_new (NULL);
+  Rest     rest = { 0 };
+  guint    id;
+
+  fixture_init (&f, FALSE);
+  rest.adj = f.vadj;
+  id = g_timeout_add (10, note_rest, &rest);
+  stroke (samples, 0, 96, 650, 350);
+  for (int t = 300; t <= 1600; t += 8)
+    g_string_append_printf (samples, "%d 180 %d 1\n", t, t < 1108 ? 600 : t < 1400 ? 600 - (t - 1108) * 200 / 292
+                                                                                   : 400);
+  inject_samples (samples);
+  g_source_remove (id);
+  settle (&f);
+  g_test_message ("rest at %.0f, end at %.0f", rest.rest, gtk_adjustment_get_value (f.vadj));
+  g_assert_cmpfloat (rest.rest, >, 50);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj) - rest.rest, >, 150);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+}
+
+static GtkStringList *
+strings_of (PrielScrollView *view)
+{
+  GtkWidget         *list = adw_clamp_scrollable_get_child (ADW_CLAMP_SCROLLABLE (priel_scroll_view_get_child (view)));
+  GtkSelectionModel *model = gtk_list_view_get_model (GTK_LIST_VIEW (list));
+
+  return GTK_STRING_LIST (gtk_no_selection_get_model (GTK_NO_SELECTION (model)));
+}
+
+/* Older messages arrive above while the finger holds the list. */
+static gboolean
+insert_above (gpointer data)
+{
+  Fixture    *f = data;
+  const char *rows[] = { "Row", "Row", "Row", "Row", "Row", "Row", "Row", "Row", "Row", "Row", NULL };
+
+  if (gtk_adjustment_get_value (f->vadj) < 1060)
+    return G_SOURCE_CONTINUE;
+  gtk_string_list_splice (strings_of (f->view), 0, 0, rows);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+test_drag_follows_a_reanchor (void)
+{
+  Fixture  f;
+  GString *samples = g_string_new (NULL);
+  double   row, start;
+
+  fixture_init_child (&f, FALSE, make_clamped_list_view ());
+  row = gtk_adjustment_get_upper (f.vadj) / 400;
+  gtk_adjustment_set_value (f.vadj, 1000);
+  spin (200);
+  start = gtk_adjustment_get_value (f.vadj);
+  g_timeout_add (5, insert_above, &f);
+  stroke (samples, 0, 800, 650, 450);
+  stroke (samples, 808, 1000, 450, 450);
+  inject_samples (samples);
+  settle (&f);
+  g_test_message ("row %.1f, from %.0f to %.0f", row, start, gtk_adjustment_get_value (f.vadj));
+  /* 200 px of finger, 16 swallowed, and the ten rows above. */
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, start + 160 + 10 * row);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), <, start + 220 + 10 * row);
+  gtk_window_destroy (GTK_WINDOW (f.window));
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -418,5 +556,8 @@ main (int   argc,
   g_test_add_func ("/scroll-view/pull-at-top-arms-the-refresh", test_pull_at_top_arms_the_refresh);
   g_test_add_func ("/scroll-view/fling-bounce-at-top-never-arms", test_fling_bounce_at_top_never_arms);
   g_test_add_func ("/scroll-view/pull-with-refresh-off-stretches-the-band", test_pull_with_refresh_off_stretches_the_band);
+  g_test_add_func ("/scroll-view/second-finger-leaves-the-first", test_second_finger_leaves_the_first);
+  g_test_add_func ("/scroll-view/held-catch-still-drags", test_held_catch_still_drags);
+  g_test_add_func ("/scroll-view/drag-follows-a-reanchor", test_drag_follows_a_reanchor);
   return g_test_run ();
 }

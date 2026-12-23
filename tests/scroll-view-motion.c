@@ -984,6 +984,45 @@ test_does_not_scroll_when_fits (void)
   fixture_done (&f);
 }
 
+/* A key of the scrolled window moves the content by GTK's own animation, inside the frames. */
+static void
+test_key_stops_fling (void)
+{
+  Fixture  f;
+  gboolean ret;
+  double   v;
+
+  fixture_init (&f, make_list_box ());
+  gtk_adjustment_set_value (f.vadj, 800);
+  spin (50);
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, 3000);
+  spin (60);
+  v = gtk_adjustment_get_value (f.vadj);
+  g_signal_emit_by_name (priel_scroll_view_get_window (f.view), "scroll-child", GTK_SCROLL_PAGE_FORWARD, FALSE, &ret);
+  g_assert_cmpint (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL), ==, PRIEL_SCROLL_MOTION_NONE);
+  spin (600);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.vadj), >, v + 50);
+  fixture_done (&f);
+}
+
+/* New content starts at rest. */
+static void
+test_new_child_is_at_rest (void)
+{
+  Fixture f;
+
+  fixture_init (&f, make_list_box ());
+  priel_scroll_view_hold_overdrag (f.view, GTK_ORIENTATION_VERTICAL, -100);
+  g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), !=, 0);
+  priel_scroll_view_set_child (f.view, make_list_box ());
+  g_assert_cmpfloat (priel_scroll_view_get_displacement (f.view, GTK_ORIENTATION_VERTICAL), ==, 0);
+  priel_scroll_view_start_fling (f.view, GTK_ORIENTATION_VERTICAL, -3000);
+  spin (50);
+  priel_scroll_view_set_child (f.view, make_list_box ());
+  g_assert_cmpint (priel_scroll_view_get_motion (f.view, GTK_ORIENTATION_VERTICAL), ==, PRIEL_SCROLL_MOTION_NONE);
+  fixture_done (&f);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -1014,5 +1053,7 @@ main (int argc, char **argv)
   g_test_add_func ("/scroll-view-motion/child-viewport", test_child_viewport);
   g_test_add_func ("/scroll-view-motion/fits-does-not-scroll", test_does_not_scroll_when_fits);
 
+  g_test_add_func ("/scroll-view-motion/key-stops-fling", test_key_stops_fling);
+  g_test_add_func ("/scroll-view-motion/new-child-is-at-rest", test_new_child_is_at_rest);
   return g_test_run ();
 }
