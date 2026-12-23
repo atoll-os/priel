@@ -68,6 +68,11 @@ the list.
    copy's offset is `y = MIN (0, top (n) − H)`, else `y = 0`. `H` is the copy's height, below.
 7. The strip is `H + y` px high. A strip of 0 pins nothing.
 
+**The start stays the start.** A list view at its start anchors on its first row. *Measured:* its
+first allocation puts that row's upper edge at 0 and so hides the first header, and a change of its
+size lets it drift a part of that way (14 px when it loses 48 px of height). The wrapper undoes
+both. It does not undo a scroll to the focus or to a row the app asked for.
+
 **Live headers.** The wrapper connects to `bind` and `unbind` of the list's header factory
 (`gtksignallistitemfactory.c:188`, `:218`) and keeps the set of bound `GtkListHeader` objects.
 The copy runs the same factory, so its header is in the set too. It is no child of the list and

@@ -178,6 +178,9 @@ radius, shadow and dimming.
 - **Close by the person** emits `closed` once, after which the pane is closed: the close button,
   Escape, a press on the dimmed area, or swiping the sheet down. The first works everywhere, the
   second everywhere with the focus inside the pane, the last two are `AdwDialog`'s.
+- **The dialog and the sheet leave with their content**, whoever closes. *Measured:* `AdwDialog`
+  emits `closed` as its animation begins and unmaps 120 ms (dialog) to 207 ms (sheet) later, so the
+  pane takes the toolbar view back at the unmap. Opened again before that, it takes it back at once.
 - The pane keeps its content child after closing until the host sets another or clears it.
 
 ## Focus
@@ -185,6 +188,8 @@ radius, shadow and dimming.
 - **Opening as dialog or sheet** moves the focus into the pane and gives it back to the widget
   that had it when the pane closes. Both are `AdwDialog`'s (*measured:* focus inside after
   `present`, back on the opener after `close`).
+- **Closing inline** gives a focus that is inside back to the widget that had it when the pane
+  opened, in whatever place it opened.
 - **Opening inline** moves no focus. A person walking a list with the arrow keys sees the pane
   follow the selection and stays in the list. The pane remembers the window's focus widget at the
   moment it opens.
