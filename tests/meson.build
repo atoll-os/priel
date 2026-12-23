@@ -1084,3 +1084,13 @@ test('keyboard inset display',
   timeout: 300,
   is_parallel: false,
 )
+
+# The Vala bindings, against the library as an app uses it.
+if vapi and add_languages('vala', required: get_option('vapi'), native: false)
+  vala_smoke = executable('vala-smoke', 'smoke.vala',
+    dependencies: [ priel_vapi, libpriel_dep, gtk_dep, adw_dep ],
+    # What valac writes is not held to the library's warnings.
+    c_args: [ '-w' ],
+  )
+  test('vala smoke', vala_smoke, suite: 'introspection')
+endif
