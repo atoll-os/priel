@@ -168,6 +168,8 @@ ebb_swipe_tracker_feed_scroll (EbbSwipeTracker *self,
 
     if (fabs (delta) < fabs (cross) * self->preset.touchpad_orientation_factor ||
         !self->enabled[step > 0]) {
+      /* The refusal lasts until this scroll ends, and only a touchpad's session ends with one. */
+      self->device = EBB_DEVICE_TOUCHPAD;
       self->state = EBB_SWIPE_STATE_REJECTED;
       return self->state;
     }
