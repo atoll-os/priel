@@ -459,6 +459,109 @@ test_200_inline (void)
   g_object_set (gtk_settings_get_default (), "gtk-xft-dpi", -1, NULL);
 }
 
+/* ---- closing ---- */
+
+/* How long the toolbar view stays on screen after a close, up to 1 s. */
+static guint
+frames_on_screen (Host *host)
+{
+  guint n = 0;
+
+  for (int i = 0; i < 100; i++) {
+    spin (10);
+    if (gtk_widget_get_mapped (toolbar (host)))
+      n++;
+  }
+  return n;
+}
+
+/* The dialog and the sheet leave with their own animation and with their content, whoever closes. */
+static void
+test_close_animates (gconstpointer data)
+{
+  gboolean by_person = g_str_has_suffix (data, "button");
+  Host    *host = host_new (g_str_has_prefix (data, "sheet") ? 400 : 800, 700, 4);
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (600);
+  g_assert_true (gtk_widget_get_mapped (toolbar (host)));
+  if (by_person)
+    g_signal_emit_by_name (priel_adaptive_pane_get_close_button (host->pane), "clicked");
+  else
+    priel_adaptive_pane_set_open (host->pane, FALSE);
+  g_assert_false (priel_adaptive_pane_get_open (host->pane));
+  g_assert_cmpuint (frames_on_screen (host), >=, 5);
+  g_assert_false (gtk_widget_get_mapped (toolbar (host)));
+  g_assert_null (gtk_widget_get_parent (toolbar (host)));
+  g_assert_false (in_dialog (host));
+  g_assert_cmpuint (host->closed, ==, by_person ? 1 : 0);
+  host_free (host);
+}
+
+/* Opened again while it still leaves, it shows, in any place. */
+static void
+test_reopen_while_closing (gconstpointer data)
+{
+  gboolean inl = GPOINTER_TO_INT (data);
+  Host    *host = host_new (800, 700, 4);
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (600);
+  priel_adaptive_pane_set_open (host->pane, FALSE);
+  spin (40);
+  if (inl)
+    priel_adaptive_pane_set_presentation (host->pane, PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (800);
+  g_assert_true (priel_adaptive_pane_get_open (host->pane));
+  g_assert_true (gtk_widget_get_mapped (toolbar (host)));
+  g_assert_cmpint (in_dialog (host), ==, !inl);
+  g_assert_cmpuint (host->closed, ==, 0);
+  host_free (host);
+}
+
+/* Opened as a dialog and closed inline, the pane gives the focus back to what opened it. */
+static void
+test_focus_goes_back (void)
+{
+  Host      *host = host_new (800, 700, 4);
+  GtkWidget *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *opener = gtk_button_new_with_label ("Open");
+
+  gtk_box_append (GTK_BOX (box), gtk_button_new_with_label ("First"));
+  gtk_box_append (GTK_BOX (box), opener);
+  priel_adaptive_pane_set_child (host->pane, box);
+  spin (100);
+  g_assert_true (gtk_widget_grab_focus (opener));
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (600);
+  resize (host, 1100, 700);
+  g_assert_false (in_dialog (host));
+  g_assert_true (gtk_widget_grab_focus (host->first_row));
+  priel_adaptive_pane_set_open (host->pane, FALSE);
+  g_assert_true (gtk_window_get_focus (GTK_WINDOW (host->window)) == opener);
+  host_free (host);
+}
+
+/* The app may let go of the pane as soon as it hears that it closed. */
+static void
+drop_pane (PrielAdaptivePane **pane)
+{
+  g_clear_object (pane);
+}
+
+static void
+test_dropped_while_closing (gconstpointer signal)
+{
+  PrielAdaptivePane *pane = g_object_ref_sink (PRIEL_ADAPTIVE_PANE (priel_adaptive_pane_new ()));
+
+  priel_adaptive_pane_set_presentation (pane, PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+  priel_adaptive_pane_set_open (pane, TRUE);
+  g_signal_connect_data (pane, signal, G_CALLBACK (drop_pane), &pane, NULL, G_CONNECT_SWAPPED);
+  g_signal_emit_by_name (priel_adaptive_pane_get_close_button (pane), "clicked");
+  g_assert_null (pane);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -480,5 +583,14 @@ main (int   argc,
   g_test_add_func ("/adaptive-pane-display/no-empty-frame", test_no_empty_frame);
   g_test_add_func ("/adaptive-pane-display/host-close", test_host_close_is_silent);
   g_test_add_func ("/adaptive-pane-display/first-inline-open", test_first_inline_open);
+  g_test_add_data_func ("/adaptive-pane-display/close-animates/dialog-app", "dialog-app", test_close_animates);
+  g_test_add_data_func ("/adaptive-pane-display/close-animates/dialog-button", "dialog-button", test_close_animates);
+  g_test_add_data_func ("/adaptive-pane-display/close-animates/sheet-app", "sheet-app", test_close_animates);
+  g_test_add_data_func ("/adaptive-pane-display/close-animates/sheet-button", "sheet-button", test_close_animates);
+  g_test_add_data_func ("/adaptive-pane-display/reopen-while-closing/dialog", GINT_TO_POINTER (0), test_reopen_while_closing);
+  g_test_add_data_func ("/adaptive-pane-display/reopen-while-closing/inline", GINT_TO_POINTER (1), test_reopen_while_closing);
+  g_test_add_func ("/adaptive-pane-display/focus-goes-back", test_focus_goes_back);
+  g_test_add_data_func ("/adaptive-pane-display/dropped-while-closing/closed", "closed", test_dropped_while_closing);
+  g_test_add_data_func ("/adaptive-pane-display/dropped-while-closing/notify", "notify::open", test_dropped_while_closing);
   return g_test_run ();
 }

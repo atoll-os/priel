@@ -138,3 +138,17 @@ arrow and its row stays highlighted.
   settled.
 - Fixed: the demo's `--state=armed` still held 96 px, from before P69 moved the arm distance to
   144 px, and so showed a pull that was not armed. `dev/device.md` still asked for 71 and 72 px.
+
+## Two rules of the specs to decide
+
+Both came out of the code review of 2026-12-23. The code does what the spec says; the question is
+whether the spec is right.
+
+- **Catching a bounce** (part 1, `scroll-view.md`). Throw a list against its end and put the finger
+  back while it springs. The position goes on from the P78 curve read backwards, and the curve is
+  almost flat there: the finger then moves up to a few hundred px before the content follows. The
+  alternative is to let the content follow the finger from where it was caught.
+- **Pinching a picture that springs back from past 4×** (part 6, `media-viewer.md`, "Zoom"). The
+  formula takes the zoom at the pinch's claim and puts it through the band once more: from 4.4 the
+  picture jumps to 4.18 as the fingers touch it. M16 says a gesture goes on from the view it finds.
+  The page and the pan do since this review; the pinch would need the same line in the spec.

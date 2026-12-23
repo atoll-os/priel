@@ -79,6 +79,9 @@ struct _PrielAdaptivePane
   Place               place;
   AdwDialog          *dialog;
   gulong              dialog_closed_id;
+  AdwDialog          *leaving; /* closed, and still on its way out with the toolbar view in it */
+  gulong              leaving_unmap_id;
+  guint               leaving_idle_id;
   GtkWidget          *pending_focus;
   guint               focus_guard_id;
   guint               focus_frames;
@@ -151,7 +154,9 @@ inside_toolbar (PrielAdaptivePane *self,
 static void
 remember_focus (PrielAdaptivePane *self)
 {
-  g_set_weak_pointer (&self->remembered, window_focus (self));
+  /* Opened again on its way out, the pane has the focus itself. */
+  if (!inside_toolbar (self, window_focus (self)))
+    g_set_weak_pointer (&self->remembered, window_focus (self));
 }
 
 /* Closing inline matters only when the focus is inside the pane. */
@@ -170,6 +175,16 @@ restore_focus_inline (PrielAdaptivePane *self)
     gtk_widget_grab_focus (self->main_child);
 }
 
+/* The close button and Escape. The app may let go of the pane in a handler. */
+static void
+close_by_person (PrielAdaptivePane *self)
+{
+  g_object_ref (self);
+  priel_adaptive_pane_set_open (self, FALSE);
+  g_signal_emit (self, signals[SIGNAL_CLOSED], 0);
+  g_object_unref (self);
+}
+
 /* ---- the inline place ---- */
 
 static gboolean
@@ -182,9 +197,7 @@ escape_cb (GtkWidget *widget G_GNUC_UNUSED,
   if (!self->open)
     return GDK_EVENT_PROPAGATE;
 
-  /* The person's close, as the button's. */
-  priel_adaptive_pane_set_open (self, FALSE);
-  g_signal_emit (self, signals[SIGNAL_CLOSED], 0);
+  close_by_person (self);
   return GDK_EVENT_STOP;
 }
 
@@ -232,6 +245,40 @@ dialog_mode (PrielAdaptivePane *self)
   return self->presentation == PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG ? ADW_DIALOG_AUTO : ADW_DIALOG_BOTTOM_SHEET;
 }
 
+/* The dialog that is leaving gives the toolbar view back: at the end of its animation, or before when
+ * the pane needs it. Hidden first, so no empty card stays. */
+static void
+take_back (PrielAdaptivePane *self)
+{
+  AdwDialog *dialog = g_steal_pointer (&self->leaving);
+
+  if (!dialog)
+    return;
+  g_clear_signal_handler (&self->leaving_unmap_id, dialog);
+  g_clear_handle_id (&self->leaving_idle_id, g_source_remove);
+  gtk_widget_set_visible (GTK_WIDGET (dialog), FALSE);
+  adw_dialog_set_child (dialog, NULL);
+  g_object_unref (dialog);
+}
+
+static gboolean
+take_back_idle (gpointer data)
+{
+  PrielAdaptivePane *self = data;
+
+  self->leaving_idle_id = 0;
+  take_back (self);
+  return G_SOURCE_REMOVE;
+}
+
+/* Not from within the unmap: the window is taking the dialog out of its layers. */
+static void
+leaving_unmap_cb (PrielAdaptivePane *self)
+{
+  if (!self->leaving_idle_id)
+    self->leaving_idle_id = g_idle_add (take_back_idle, self);
+}
+
 /* The dialog gives the toolbar view back at once: hidden first, so no empty card stays on the
  * dimmed window while it closes. */
 static gboolean
@@ -251,6 +298,7 @@ teardown_dialog_full (PrielAdaptivePane *self,
 {
   AdwDialog *dialog = self->dialog;
 
+  take_back (self);
   if (!dialog)
     return;
 
@@ -273,6 +321,7 @@ teardown_dialog (PrielAdaptivePane *self)
   teardown_dialog_full (self, FALSE);
 }
 
+/* AdwDialog says that it closed when it begins to: its content goes along until it is gone. */
 static void
 dialog_closed_cb (AdwDialog         *dialog,
                   PrielAdaptivePane *self)
@@ -282,18 +331,20 @@ dialog_closed_cb (AdwDialog         *dialog,
   if (dialog != self->dialog)
     return;
 
-  self->dialog = NULL;
-  g_signal_handler_disconnect (dialog, self->dialog_closed_id);
-  self->dialog_closed_id = 0;
-  adw_dialog_set_child (dialog, NULL);
+  g_clear_signal_handler (&self->dialog_closed_id, dialog);
+  self->leaving = g_steal_pointer (&self->dialog);
+  self->leaving_unmap_id = g_signal_connect_swapped (dialog, "unmap", G_CALLBACK (leaving_unmap_cb), self);
+  if (!gtk_widget_get_mapped (GTK_WIDGET (dialog)))
+    leaving_unmap_cb (self);
 
   if (by_person) {
+    g_object_ref (self);
     self->place = PLACE_NONE;
     self->open = FALSE;
     g_object_notify_by_pspec (G_OBJECT (self), props[PROP_OPEN]);
     g_signal_emit (self, signals[SIGNAL_CLOSED], 0);
+    g_object_unref (self);
   }
-  g_object_unref (dialog);
 }
 
 static void
@@ -431,12 +482,19 @@ reconcile (PrielAdaptivePane *self)
   } else if (from == PLACE_MODAL) {
     /* The host's own change: no `closed`. */
     self->place = PLACE_NONE;
-    teardown_dialog (self);
+    if (to == PLACE_NONE && self->dialog)
+      adw_dialog_force_close (self->dialog);
+    else
+      teardown_dialog (self);
   }
 
+  /* The pane can cross to another place while it is open, so every opening counts. */
+  if (from == PLACE_NONE)
+    remember_focus (self);
+  if (to != PLACE_NONE)
+    take_back (self);
+
   if (to == PLACE_INLINE) {
-    if (from == PLACE_NONE)
-      remember_focus (self);
     place_inline (self);
     if (from == PLACE_NONE && self->title && *self->title)
       priel_announce (GTK_ACCESSIBLE (self), self->title, GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM);
@@ -455,8 +513,7 @@ static void
 close_clicked_cb (GtkButton *button  G_GNUC_UNUSED,
                   PrielAdaptivePane *self)
 {
-  priel_adaptive_pane_set_open (self, FALSE);
-  g_signal_emit (self, signals[SIGNAL_CLOSED], 0);
+  close_by_person (self);
 }
 
 static void
@@ -493,6 +550,7 @@ unroot (GtkWidget *widget)
     self->place = PLACE_NONE;
     teardown_dialog_full (self, TRUE);
   }
+  take_back (self);
   if (self->settings) {
     g_clear_signal_handler (&self->settings_id, self->settings);
     g_clear_object (&self->settings);
@@ -584,6 +642,7 @@ dispose (GObject *object)
     self->place = PLACE_NONE;
     teardown_dialog (self);
   }
+  take_back (self);
   if (self->place == PLACE_INLINE)
     unplace_inline (self);
   g_clear_pointer (&self->main_child, gtk_widget_unparent);
