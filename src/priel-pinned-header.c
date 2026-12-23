@@ -568,21 +568,38 @@ anchored_on_first_row (PrielPinnedHeader *self,
   return !focus || !top_of (self, focus, NULL, &bottom) || bottom + moved <= height;
 }
 
-/* A list view scrolls a row that takes the focus to its own upper edge, which is under the
- * header. Move it out. */
+/* Whether ROW is the first one of the list, right under the first header. */
 static gboolean
-move_focus_out (PrielPinnedHeader *self)
+is_first_row (PrielPinnedHeader *self,
+              GtkWidget         *row)
+{
+  GtkWidget *header = first_header (self, GTK_WIDGET (self->child));
+
+  return header && gtk_widget_get_next_sibling (header) == row &&
+         gtk_list_header_get_start (header_of (self, header)) == 0;
+}
+
+/* A list view scrolls a row that takes the focus to its own upper edge, which is under the
+ * header. Move it out. The first row takes the list to its start: what lies above the row there is
+ * more than the pinned header is high, by the list's padding and by what the copy leaves out. */
+static gboolean
+move_focus_out (PrielPinnedHeader *self,
+                int                height)
 {
   GtkWidget *r = focused_row (self);
-  int        top;
-  double     value;
+  int        top, bottom;
+  double     value, start;
 
   if (!r || !self->pinned || !self->vadjustment || !gtk_widget_get_child_visible (r) ||
-      !top_of (self, r, &top, NULL) || top >= self->height)
+      !top_of (self, r, &top, &bottom) || top >= self->height)
     return FALSE;
 
   value = gtk_adjustment_get_value (self->vadjustment);
-  gtk_adjustment_set_value (self->vadjustment, value - (self->height - top));
+  start = gtk_adjustment_get_lower (self->vadjustment);
+  if (is_first_row (self, r) && bottom + value - start <= height)
+    gtk_adjustment_set_value (self->vadjustment, start);
+  else
+    gtk_adjustment_set_value (self->vadjustment, value - (self->height - top));
   return TRUE;
 }
 
@@ -637,7 +654,7 @@ priel_pinned_header_size_allocate (GtkWidget *widget,
 
   if (self->focus_moved) {
     self->focus_moved = FALSE;
-    if (move_focus_out (self)) {
+    if (move_focus_out (self, height)) {
       gtk_widget_allocate (GTK_WIDGET (self->child), width, height, baseline, NULL);
       update_pin (self, width, height);
     }

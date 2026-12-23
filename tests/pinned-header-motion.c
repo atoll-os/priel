@@ -373,6 +373,92 @@ test_start_to_end (gconstpointer data)
   pin_fixture_finish (&f);
 }
 
+/* What the list view does for KEY, without the window having the keyboard. */
+static void
+press (GtkListView *list, guint key)
+{
+  g_autoptr (GListModel) controllers = gtk_widget_observe_controllers (GTK_WIDGET (list));
+
+  for (guint i = 0; i < g_list_model_get_n_items (controllers); i++) {
+    g_autoptr (GListModel) shortcuts = g_list_model_get_item (controllers, i);
+
+    if (!GTK_IS_SHORTCUT_CONTROLLER (shortcuts))
+      continue;
+    for (guint j = 0; j < g_list_model_get_n_items (shortcuts); j++) {
+      g_autoptr (GtkShortcut) shortcut = g_list_model_get_item (shortcuts, j);
+      GtkShortcutTrigger *trigger = gtk_shortcut_get_trigger (shortcut);
+
+      if (GTK_IS_KEYVAL_TRIGGER (trigger) && gtk_keyval_trigger_get_keyval (GTK_KEYVAL_TRIGGER (trigger)) == key &&
+          gtk_keyval_trigger_get_modifiers (GTK_KEYVAL_TRIGGER (trigger)) == 0) {
+        g_assert_true (gtk_shortcut_action_activate (gtk_shortcut_get_action (shortcut), 0, GTK_WIDGET (list),
+                                                     gtk_shortcut_get_arguments (shortcut)));
+        return;
+      }
+    }
+  }
+  g_assert_not_reached ();
+}
+
+/* The Home key goes to the start: past the space a sidebar's list has around its content, and past the
+ * upper part of a first header that is taller than its copy (#24). */
+static void
+test_home (gconstpointer data)
+{
+  static const guint tens[] = { 50, 50, 50, 50, 50 };
+  PinFixture         f;
+  gboolean           tall = GPOINTER_TO_INT (data);
+  GtkWidget         *row;
+  graphene_rect_t    bounds;
+
+  pin_fixture_init (&f, tens, G_N_ELEMENTS (tens), tall ? "rich-list" : "navigation-sidebar");
+  if (tall) {
+    GtkWidget *header = gtk_widget_get_first_child (GTK_WIDGET (f.list));
+
+    gtk_widget_set_size_request (gtk_widget_get_first_child (header), -1, 100);
+    pin_spin (100);
+  }
+  press (f.list, GDK_KEY_End);
+  pin_spin (200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), >, 2000);
+  g_assert_true (priel_pinned_header_get_pinned (f.wrapper, NULL, NULL, NULL, NULL));
+
+  press (f.list, GDK_KEY_Home);
+  pin_spin (200);
+  g_assert_cmpfloat (gtk_adjustment_get_value (f.adj), ==, 0);
+  g_assert_false (priel_pinned_header_get_pinned (f.wrapper, NULL, NULL, NULL, NULL));
+  row = gtk_window_get_focus (GTK_WINDOW (f.window));
+  g_assert_nonnull (row);
+  g_assert_true (gtk_widget_compute_bounds (row, f.scrolled, &bounds));
+  g_assert_cmpfloat (bounds.origin.y, >=, 0);
+  g_assert_cmpfloat (bounds.origin.y + bounds.size.height, <=, 294);
+  pin_fixture_finish (&f);
+}
+
+/* Where the start would push the first row out of the view, the row wins: it is only moved out from under
+ * the header. */
+static void
+test_home_shows_the_row (void)
+{
+  static const guint tens[] = { 50, 50, 50, 50, 50 };
+  PinFixture         f;
+  GtkWidget         *row;
+  graphene_rect_t    bounds;
+
+  pin_fixture_init (&f, tens, G_N_ELEMENTS (tens), "rich-list");
+  gtk_widget_set_size_request (gtk_widget_get_first_child (gtk_widget_get_first_child (GTK_WIDGET (f.list))), -1, 280);
+  pin_spin (100);
+  press (f.list, GDK_KEY_End);
+  pin_spin (200);
+  press (f.list, GDK_KEY_Home);
+  pin_spin (200);
+  row = gtk_window_get_focus (GTK_WINDOW (f.window));
+  g_assert_nonnull (row);
+  g_assert_true (gtk_widget_compute_bounds (row, f.scrolled, &bounds));
+  g_assert_cmpfloat (bounds.origin.y, >=, H);
+  g_assert_cmpfloat (bounds.origin.y + bounds.size.height, <=, 294);
+  pin_fixture_finish (&f);
+}
+
 /* A row that is cut off at the lower edge comes in whole, however short the way: here 30 px, less than
  * the first header. */
 static void
@@ -489,6 +575,9 @@ main (int argc, char *argv[])
   g_test_add_func ("/pinned-header-motion/opens-at-the-start", test_opens_at_the_start);
   g_test_add_data_func ("/pinned-header-motion/start-to-end/scroll-to", GINT_TO_POINTER (0), test_start_to_end);
   g_test_add_data_func ("/pinned-header-motion/start-to-end/action", GINT_TO_POINTER (1), test_start_to_end);
+  g_test_add_data_func ("/pinned-header-motion/home/padding", GINT_TO_POINTER (0), test_home);
+  g_test_add_data_func ("/pinned-header-motion/home/tall-header", GINT_TO_POINTER (1), test_home);
+  g_test_add_func ("/pinned-header-motion/home/shows-the-row", test_home_shows_the_row);
   g_test_add_func ("/pinned-header-motion/short-scroll-to", test_short_scroll_to);
   g_test_add_func ("/pinned-header-motion/tall-first-header", test_tall_first_header);
   g_test_add_func ("/pinned-header-motion/copy-stays-mapped", test_copy_stays_mapped);
