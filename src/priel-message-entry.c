@@ -119,9 +119,11 @@ priel_message_entry_height_range (int   line,
                                   int  *floor_height,
                                   int  *cap_height)
 {
-  int lo = MAX (1, (int) min_lines);
-  int hi = MAX (lo, (int) max_lines);
   int in = MAX (SIDE_INSET, (ENTRY_HEIGHT - line + 1) / 2);
+  /* As many lines as an int can hold: G_MAXUINT is the way to ask for no limit. */
+  guint most = (guint) ((G_MAXINT - 2 * in) / MAX (1, line));
+  int   lo = (int) CLAMP (min_lines, 1, most);
+  int   hi = MAX (lo, (int) MIN (max_lines, most));
 
   if (ENTRY_HEIGHT - line < 0)
     in = SIDE_INSET;
@@ -190,6 +192,8 @@ update_metrics (PrielMessageEntry *self)
   gtk_text_view_set_bottom_margin (GTK_TEXT_VIEW (self->text_view), inset);
   gtk_text_view_set_left_margin (GTK_TEXT_VIEW (self->text_view), SIDE_INSET);
   gtk_text_view_set_right_margin (GTK_TEXT_VIEW (self->text_view), SIDE_INSET);
+  /* The new floor may be above the old cap. */
+  gtk_scrolled_window_set_max_content_height (GTK_SCROLLED_WINDOW (self->scrolled), -1);
   gtk_scrolled_window_set_min_content_height (GTK_SCROLLED_WINDOW (self->scrolled), floor_height);
   gtk_scrolled_window_set_max_content_height (GTK_SCROLLED_WINDOW (self->scrolled), cap_height);
   gtk_widget_set_margin_top (self->hint, inset);
@@ -591,7 +595,8 @@ priel_message_entry_init (PrielMessageEntry *self)
   g_signal_connect (keys, "key-pressed", G_CALLBACK (key_pressed_cb), self);
   gtk_widget_add_controller (self->text_view, keys);
 
-  g_signal_connect (buffer_of (self), "changed", G_CALLBACK (buffer_changed_cb), self);
+  /* The app may keep the buffer longer than the entry. */
+  g_signal_connect_object (buffer_of (self), "changed", G_CALLBACK (buffer_changed_cb), self, G_CONNECT_DEFAULT);
   g_signal_connect (self->text_view, "preedit-changed", G_CALLBACK (preedit_changed_cb), self);
 
   update_metrics (self);
