@@ -204,6 +204,22 @@ inject_slow_from (int x0,
   g_string_free (s, TRUE);
 }
 
+/* A jerk of the thumb: 50 px in 80 ms, let go of at full speed and well before the arm distance. The
+ * recorded flick.trace goes 200 px, which is past it. */
+static void
+inject_jerk (void)
+{
+  GString *s = g_string_new ("# surface 360x740\n# format t_ms x y [touch_id]\n");
+  char    *path = g_build_filename (g_get_tmp_dir (), "priel-swipe-bin-jerk.trace", NULL);
+
+  for (int i = 0; i <= 10; i++)
+    g_string_append_printf (s, "%d %d 400\n", i * 8, 80 + i * 5);
+  g_assert_true (g_file_set_contents (path, s->str, -1, NULL));
+  inject_path (path);
+  g_free (path);
+  g_string_free (s, TRUE);
+}
+
 static void
 inject_slow (int displacement)
 {
@@ -254,7 +270,26 @@ test_flick_commits_before_arm (void)
   Fixture f;
 
   fixture_init (&f, TRUE);
-  inject ("flick");
+  inject_jerk ();
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 1);
+  fixture_done (&f);
+}
+
+/* #27: a jerk of the thumb does not start an action that asks for the distance; going the way does. */
+static void
+test_flick_short_of_a_required_distance (void)
+{
+  Fixture f;
+
+  fixture_init (&f, TRUE);
+  for (int r = 0; r < ROWS; r++)
+    priel_swipe_action_set_requires_distance (priel_swipe_bin_get_start_action (f.bins[r]), TRUE);
+  inject_jerk ();
+  settle (&f);
+  g_assert_cmpuint (f.started, ==, 0);
+  assert_all_at_rest (&f);
+  inject_slow (CLAIM + ARM_360);
   settle (&f);
   g_assert_cmpuint (f.started, ==, 1);
   fixture_done (&f);
@@ -419,6 +454,7 @@ main (int   argc,
   adw_init ();
   g_test_add_func ("/swipe-bin/slow-drag-past-arm-commits", test_slow_drag_past_arm_commits);
   g_test_add_func ("/swipe-bin/flick-commits-before-arm", test_flick_commits_before_arm);
+  g_test_add_func ("/swipe-bin/flick-short-of-a-required-distance", test_flick_short_of_a_required_distance);
   g_test_add_func ("/swipe-bin/arm-distance-commits", test_arm_distance_commits);
   g_test_add_func ("/swipe-bin/one-pixel-short-cancels", test_one_pixel_short_cancels);
   g_test_add_func ("/swipe-bin/reversal-ends-where-the-finger-ends", test_reversal_ends_where_the_finger_ends);

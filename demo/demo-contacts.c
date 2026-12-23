@@ -607,6 +607,7 @@ setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   g_autoptr (PrielSwipeAction) start = g_object_new (PRIEL_TYPE_SWIPE_ACTION,
                                                      "title", _ ("_Call"),
                                                      "icon-name", "call-start-symbolic",
+                                                     "requires-distance", TRUE,
                                                      "action-name", "contacts.call",
                                                      "role", PRIEL_SWIPE_ROLE_SUCCESS, NULL);
   g_autoptr (PrielSwipeAction) end = g_object_new (PRIEL_TYPE_SWIPE_ACTION,

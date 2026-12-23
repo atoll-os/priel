@@ -62,6 +62,10 @@ PRIEL_API gboolean priel_swipe_action_get_dismisses (PrielSwipeAction *self);
 PRIEL_API void     priel_swipe_action_set_dismisses (PrielSwipeAction *self,
                                                      gboolean          dismisses);
 
+PRIEL_API gboolean priel_swipe_action_get_requires_distance (PrielSwipeAction *self);
+PRIEL_API void     priel_swipe_action_set_requires_distance (PrielSwipeAction *self,
+                                                             gboolean          requires_distance);
+
 PRIEL_API gboolean priel_swipe_action_get_enabled (PrielSwipeAction *self);
 PRIEL_API void     priel_swipe_action_set_enabled (PrielSwipeAction *self,
                                                    gboolean          enabled);

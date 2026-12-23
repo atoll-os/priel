@@ -206,6 +206,36 @@ test_m4_cancel (void)
   fixture_done (&f);
 }
 
+/* requires-distance: speed towards the open side counts for nothing before the arm distance and does
+ * not get in the way after it. A flick back cancels as ever. */
+static void
+test_requires_distance (void)
+{
+  static const struct
+  {
+    int      offset;
+    double   velocity;
+    gboolean commits;
+  } cases[] = { { 125, 3000, FALSE }, { 126, 3000, TRUE }, { 126, 0, TRUE }, { 200, -300, FALSE } };
+  Fixture f;
+  guint   started = 0;
+
+  fixture_init (&f);
+  g_assert_false (priel_swipe_action_get_requires_distance (f.start));
+  g_object_set (f.start, "requires-distance", TRUE, NULL);
+  for (guint i = 0; i < G_N_ELEMENTS (cases); i++) {
+    priel_swipe_bin_hold (f.bin, PRIEL_SWIPE_SIDE_START, cases[i].offset, FALSE, 0);
+    priel_swipe_bin_release (f.bin, cases[i].velocity);
+    g_assert_cmpint (priel_swipe_bin_get_phase (f.bin), ==,
+                     cases[i].commits ? PRIEL_SWIPE_PHASE_COMMIT_BACK : PRIEL_SWIPE_PHASE_CANCEL);
+    g_assert_cmpint (priel_swipe_bin_get_armed (f.bin), ==, cases[i].commits);
+    settle (&f);
+    started += cases[i].commits;
+    g_assert_cmpuint (f.started, ==, started);
+  }
+  fixture_done (&f);
+}
+
 static void
 test_m5_m6_commit_back (void)
 {
@@ -499,6 +529,7 @@ main (int   argc,
   g_test_add_func ("/swipe-bin-motion/m1-m3-follows", test_m1_m2_m3_follows);
   g_test_add_func ("/swipe-bin-motion/m4-cancel", test_m4_cancel);
   g_test_add_func ("/swipe-bin-motion/m10-catch-keeps-position", test_m10_catch_keeps_position);
+  g_test_add_func ("/swipe-bin-motion/requires-distance", test_requires_distance);
   g_test_add_func ("/swipe-bin-motion/m5-m6-commit-back", test_m5_m6_commit_back);
   g_test_add_func ("/swipe-bin-motion/m7-m9-dismiss", test_m7_m8_m9_dismiss);
   g_test_add_func ("/swipe-bin-motion/m8-height", test_m8_height);

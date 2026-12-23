@@ -381,6 +381,7 @@ properties and none for the arbitration. No version macro is added.
 | action property **action-target** | `GVariant`, nullable | none | the parameter the action is activated with |
 | action property **role** | `PrielSwipeRole` | `PRIEL_SWIPE_ROLE_ACCENT` | the colour of the strip |
 | action property **dismisses** | `gboolean` | FALSE | TRUE when the action removes the item. A commit then sends the content out and closes the row, M7 to M9. FALSE springs back, M5 and M6 |
+| action property **requires-distance** | `gboolean` | FALSE | TRUE when speed alone must not commit: the swipe commits only if it is armed at the release, however fast it is. A flick back still cancels. For an action that reaches somebody else at once and has no Undo, such as a call (#27) |
 | action property **enabled** | `gboolean` | TRUE | FALSE shuts the side. Nothing moves and the touch is not claimed |
 
 ```c
@@ -415,6 +416,8 @@ PRIEL_API PrielSwipeRole    priel_swipe_action_get_role                 (PrielSw
 PRIEL_API void              priel_swipe_action_set_role                 (PrielSwipeAction *self, PrielSwipeRole role);
 PRIEL_API gboolean          priel_swipe_action_get_dismisses            (PrielSwipeAction *self);
 PRIEL_API void              priel_swipe_action_set_dismisses            (PrielSwipeAction *self, gboolean dismisses);
+PRIEL_API gboolean          priel_swipe_action_get_requires_distance    (PrielSwipeAction *self);
+PRIEL_API void              priel_swipe_action_set_requires_distance    (PrielSwipeAction *self, gboolean requires_distance);
 PRIEL_API gboolean          priel_swipe_action_get_enabled              (PrielSwipeAction *self);
 PRIEL_API void              priel_swipe_action_set_enabled              (PrielSwipeAction *self, gboolean enabled);
 ```
@@ -426,6 +429,10 @@ no velocity is public.
 
 Notes for the cases a table row cannot hold:
 
+- **`requires-distance` is a yes or no and not a distance.** What a row shows is what it does: the
+  icon at full strength means that letting go now runs the action, on every row alike. A distance of
+  the app's own would need a second way to show where it is. *Measured* in Calls with the property
+  unset: 30 px in 0.1 s on a row of 360 px placed the call.
 - **`enabled` is a property and not read from the `GAction`.** GTK has no public call that tells
   a widget whether a named action is enabled, the action muxer is private. The app binds the
   property to its action's state. A strip that opened for an action that then did nothing would
@@ -466,6 +473,9 @@ The class description, as it goes into the header:
 > Set [property@Priel.SwipeAction:dismisses] for an action that removes the item, and remove the
 > item when the action is activated. Offer Undo in a toast instead of asking for confirmation. Use
 > `PRIEL_SWIPE_ROLE_DESTRUCTIVE` only for actions that destroy something.
+>
+> A quick flick commits after a few pixels. Set [property@Priel.SwipeAction:requires-distance] for
+> an action that cannot be undone, such as a call.
 >
 > Put the bin directly into the row and add the `flush-rows` style class to the list, so that
 > the action's colour reaches the row's edges.
@@ -545,7 +555,7 @@ until the device review in P16.
    edge; anywhere else on the row both sides work.
 9. The claim travel is swallowed. The content never jumps at the claim.
 10. A flick commits before the arm distance and a flick back cancels. The icon goes to full
-    strength at such a commit.
+    strength at such a commit. Revised 2026-12-24: an action can ask for the distance.
 11. The action runs after the movement: after the spring back, or after exit and collapse, about
     half a second after the release. Then the Undo toast appears.
 12. A committed action cannot be taken back by a second touch. A cancel that is still springing
