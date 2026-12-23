@@ -775,9 +775,9 @@ watch (PrielViewPager *self)
 
     g_signal_connect (page, "notify::visible", G_CALLBACK (page_notify_cb), self);
     g_signal_connect (child, "notify::visible", G_CALLBACK (page_notify_cb), self);
+    /* With a reference: a page that leaves the stack is told to unwatch () after it has gone. */
     g_ptr_array_add (self->watched, page);
-    g_ptr_array_add (self->watched, child);
-    g_object_unref (page);
+    g_ptr_array_add (self->watched, g_object_ref (child));
   }
   g_object_unref (model);
 }
@@ -1181,7 +1181,7 @@ priel_view_pager_init (PrielViewPager *self)
 {
   self->enabled = TRUE;
   self->bins = g_ptr_array_new ();
-  self->watched = g_ptr_array_new ();
+  self->watched = g_ptr_array_new_with_free_func (g_object_unref);
   priel_adwaita_preset (FALSE, &self->preset);
 
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
