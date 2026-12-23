@@ -5,8 +5,18 @@ the SSH service is off by default, which user, the keyring and keyguard caveats)
 `docs/workstation/oneplus-vibeos.md`; read it first. This file holds no host name, address or
 credential: `PHONE` below stands for whatever that document tells you to use.
 
-The phone is built on, not cross-built for: it ships Debian sid with GTK 4 and libadwaita, so the
-binary links against exactly what it will run with.
+The phone runs Debian sid with GTK 4 and libadwaita. There are two ways to a binary: on the phone
+(sections 1 and 2), which needs its build tools and `sudo`, or in a container on the workstation
+(section 1a), which needs neither. A new system image has no build tools.
+
+**The library comes from the package** `libpriel-0-0` in Atoll's archive, and `apt` updates it. Never
+install `libpriel` into `~/.local` on the phone: its session puts `~/.local/lib` first
+(`~/.config/environment.d/60-local-prefix.conf`), so a copy there hides the package from every app. On
+2026-12-23 Calls still ran on a 0.0.1 from twelve days before, with 0.0.3 installed. What an app loads:
+
+```bash
+grep -h -o '/.*libpriel[^ ]*' /proc/$(pgrep -x gnome-calls)/maps | sort -u
+```
 
 ## 1. Once: the build tools on the phone
 
@@ -14,6 +24,26 @@ binary links against exactly what it will run with.
 ssh user@PHONE
 sudo apt install meson gcc libgtk-4-dev libadwaita-1-dev python3 rsync
 ```
+
+## 1a. Or: the demo from a container
+
+The demo carries its own copy of the code, so it needs no library beside it. From a checkout, about 15
+minutes under emulation (`qemu-user-static`), most of it for the packages:
+
+```bash
+mkdir -p /tmp/priel-arm64
+podman run --rm --platform linux/arm64 -v "$PWD":/src:ro,z -v /tmp/priel-arm64:/out:Z debian:sid sh -ec '
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends meson gcc libc6-dev gettext libgtk-4-dev \
+    libadwaita-1-dev desktop-file-utils appstream python3
+  meson setup /tmp/b /src --prefix=/home/user/.local --buildtype=release -Dtests=false \
+    -Dexamples=true -Ddocumentation=false -Dintrospection=disabled -Dvapi=disabled
+  meson compile -C /tmp/b
+  DESTDIR=/out meson install -C /tmp/b --no-rebuild'
+```
+
+Copy `bin` and `share` from `/tmp/priel-arm64/home/user/.local` to `~/.local` on the phone, and
+nothing else.
 
 ## 2. Every time: copy the source and build
 
