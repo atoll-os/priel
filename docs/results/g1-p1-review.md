@@ -111,7 +111,17 @@ Words:
 - **Decides the handle:** a sheet has none to pull. Did you find out by yourself that it can be swiped
   away?
 
-Words:
+Words, 2026-12-24, demo 0.0.7:
+
+- **Menu sheet:** „wenn ich in menüblat auf teilen gehe, verkleindert sich das bottom sheet ruckartig“.
+  Fixed the same day: the height glides along with the page ([adaptive-pane.md](../design/adaptive-pane.md),
+  "Geometry"). To be looked at again.
+- **Places:** „in Orte kann ich scrollen“. It scrolled because the demo gave its list a fixed 320 px, against
+  the spec; a swipe down on the list therefore scrolled and did not close the sheet. The list now sets the
+  height, on the 6T all twelve places are in view, and the swipe closes. Whether that is what he
+  meant is to be asked.
+- **Clock:** „das setzen einer uhrzeit fühlt sich gut an“. Whether the number stays in view over the keyboard
+  is still to be asked.
 
 ### 10. Side by side
 
