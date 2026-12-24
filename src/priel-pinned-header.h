@@ -26,4 +26,7 @@ PRIEL_API GtkListView *priel_pinned_header_get_child (PrielPinnedHeader *self);
 PRIEL_API void         priel_pinned_header_set_child (PrielPinnedHeader *self,
                                                       GtkListView       *child);
 
+PRIEL_API void priel_pinned_header_scroll_to_section (PrielPinnedHeader *self,
+                                                      guint              position);
+
 G_END_DECLS
