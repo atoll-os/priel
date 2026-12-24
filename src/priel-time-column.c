@@ -771,6 +771,11 @@ size_allocate (GtkWidget   *widget,
   priel_time_column_get_digits (self, &digits);
   gtk_widget_allocate (self->selection, (int) ceil (digits.size.width), (int) ceil (digits.size.height), -1,
                        gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (floorf (digits.origin.x), floorf (digits.origin.y))));
+
+  /* What an on-screen keyboard must not cover. GTK sends it with the focus, and again whenever the
+   * column moves in the window. */
+  graphene_rect_round_extents (&digits, &digits);
+  gtk_im_context_set_cursor_location (self->im, &(GdkRectangle){ (int) digits.origin.x, (int) digits.origin.y, (int) digits.size.width, (int) digits.size.height });
 }
 
 static void
