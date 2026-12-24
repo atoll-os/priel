@@ -535,6 +535,13 @@ until the device review.
 14. `popup ()` and `popdown ()` are public, and there is no `popover` property.
 15. The setup moment is `notify::pointing-to` on the closed popover. It depends on the order of
     two calls inside `GtkPopoverBin`, a test pins it, and a hook in GTK would replace it.
+16. The menu stays a popover in a narrow window (2026-12-24, orchestrating session, by delegation
+    per 0008, for #20). A `PrielMenuSheet` there would cost what the bin is for: the menu beside the
+    row it belongs to. It could not find the row's own actions either, because only GTK's popover
+    can ask the widgets above it, so every row would have to hand over its action groups. And
+    every row would need the breakpoint's setter. An app whose menu is too long for a popover
+    presents a `PrielMenuSheet` itself, as Files does. To be opened again when an app has a row
+    menu that does not fit.
 
 For the device review, on decision 3: a finger at the press point covers the menu's first item
 until it lifts. libadwaita accepts that for its tabs and its sidebar. If it reads badly on the

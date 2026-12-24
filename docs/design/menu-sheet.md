@@ -23,7 +23,7 @@ phone has no keys to press them.
 | A dialog that the app presents, not a button that decides by itself | Files opens the same menu from a button and from a file, Web from a button and from a link. What they share is the sheet. An app has its breakpoint already and knows which of its buttons opens what |
 | `AdwDialog`, not `AdwBottomSheet` | it is presented on any widget, brings Escape, the way back for the focus and the swipe down, and floats by itself when the window is wide |
 | The menu stays a `GMenuModel` | one model serves the popover in a wide window and the sheet in a narrow one |
-| `PrielContextBin` does not use it yet | its menu opens at the finger, under a grab. Changing that is a decision of its own, and #20 stays open for it |
+| `PrielContextBin` does not use it | its menu belongs beside its row, and the sheet could not find the row's actions ([context-bin.md](context-bin.md), decision 16) |
 
 ## Rows
 
