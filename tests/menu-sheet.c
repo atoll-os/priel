@@ -349,11 +349,84 @@ test_follows (void)
   adw_navigation_view_pop (priel_menu_sheet_get_navigation_view (PRIEL_MENU_SHEET (f.sheet)));
   spin (500);
   assert_menu (&f, "Open!|Later!|_More");
+  /* The menu itself, and not only what is in it. */
+  add_item (f.menu, "About", "win.about", NULL, NULL);
+  spin (100);
+  assert_menu (&f, "Open!|Later!|_More,About");
   activate (row_named (&f, "_More"));
   spin (500);
   activate (row_named (&f, "Wrap"));
   spin (500);
   g_assert_cmpstr (f.log->str, ==, "wrap()focus ");
+  fixture_done (&f);
+}
+
+static int
+height_of (Fixture *f)
+{
+  return gtk_widget_get_height (GTK_WIDGET (priel_menu_sheet_get_navigation_view (PRIEL_MENU_SHEET (f->sheet))));
+}
+
+/* The sheet is as high as the page that is shown, also when that changes, and no wider for a long label. */
+static void
+test_height (void)
+{
+  Fixture f;
+  g_autoptr (GMenu) more = g_menu_new ();
+  int two, row;
+
+  fixture_init (&f);
+  for (int i = 0; i < 6; i++)
+    add_item (more, "About", "win.about", NULL, NULL);
+  g_menu_append_submenu (f.menu, "More", G_MENU_MODEL (more));
+  add_item (f.menu, "About", "win.about", NULL, NULL);
+  gtk_window_set_default_size (GTK_WINDOW (f.window), 599, 740);
+  fixture_open (&f);
+  two = height_of (&f);
+  g_assert_cmpint (gtk_widget_get_width (GTK_WIDGET (priel_menu_sheet_get_navigation_view (PRIEL_MENU_SHEET (f.sheet)))), ==, 360);
+
+  add_item (f.menu, "A label that is a good deal longer than the sheet is wide", "win.about", NULL, NULL);
+  add_item (f.menu, "About", "win.about", NULL, NULL);
+  spin (300);
+  g_assert_cmpint (gtk_widget_get_width (GTK_WIDGET (priel_menu_sheet_get_navigation_view (PRIEL_MENU_SHEET (f.sheet)))), ==, 360);
+  g_assert_cmpint (height_of (&f), >, two);
+  g_menu_remove (f.menu, 2);
+  spin (300);
+  row = height_of (&f) - two;
+  g_assert_cmpint (row, >=, 48);
+
+  activate (row_named (&f, "More"));
+  spin (700);
+  g_assert_cmpint (height_of (&f), ==, two + 4 * row);
+  adw_navigation_view_pop (priel_menu_sheet_get_navigation_view (PRIEL_MENU_SHEET (f.sheet)));
+  spin (700);
+  g_assert_cmpint (height_of (&f), ==, two + row);
+  adw_dialog_close (f.sheet);
+  spin (400);
+  fixture_done (&f);
+}
+
+/* A label is text and never markup. GTK's warning about a bad entity would end the test. */
+static void
+test_markup_in_labels (void)
+{
+  Fixture f;
+  g_autoptr (GMenu) section = g_menu_new ();
+  g_autoptr (GMenu) more = g_menu_new ();
+
+  fixture_init (&f);
+  add_item (f.menu, "Safety & _Rights", "win.about", NULL, NULL);
+  add_item (section, "<b>Bold</b>", "win.about", NULL, NULL);
+  g_menu_append_section (f.menu, "Cut & <i>Paste</i>", G_MENU_MODEL (section));
+  add_item (more, "Q&A", "win.about", NULL, NULL);
+  g_menu_append_submenu (f.menu, "More & More", G_MENU_MODEL (more));
+  fixture_open (&f);
+  assert_menu (&f, "Safety & _Rights|<b>Bold</b>|More & More");
+  activate (row_named (&f, "More & More"));
+  spin (500);
+  assert_menu (&f, "Q&A");
+  adw_dialog_close (f.sheet);
+  spin (400);
   fixture_done (&f);
 }
 
@@ -480,6 +553,8 @@ main (int   argc,
   g_test_add_func ("/menu-sheet/kept-open", test_kept_open);
   g_test_add_func ("/menu-sheet/follows", test_follows);
   g_test_add_func ("/menu-sheet/custom-child", test_custom_child);
+  g_test_add_func ("/menu-sheet/markup-in-labels", test_markup_in_labels);
+  g_test_add_func ("/menu-sheet/height", test_height);
 #ifdef INJECT_PROGRAM
   g_test_add_func ("/menu-sheet/keys", test_keys);
 #endif
