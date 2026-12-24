@@ -109,7 +109,9 @@ class Injector:
 
     def prime(self):
         # A touchscreen on the seat before any client binds wl_touch (vibeos-headless-input, 'keyboard').
-        self.down(0, 0.0, 0.0)
+        # Off the monitor: a client that binds wl_touch in time would take a touch at 0,0 for a tap on
+        # what it has there (docs/plan/v3/p99-gate-flakes.md, e).
+        self.down(0, -100.0, -100.0)
         self.up(0)
         # And a keyboard: mutter 51.1 walks the keyboard's serials for every popup a touch opens,
         # and without a keyboard on the seat that table is NULL and the compositor crashes
@@ -334,7 +336,7 @@ def main():
     if args[0] == '--self-test':
         return self_test(args[1])
     if args[0] in ('--click', '--press', '--keys', '--scroll', '--smooth', '--drag'):
-        # No priming touch: it is a tap at 0,0 and would close an open popover.
+        # No priming touch: with a popover open, a touch outside of it would close it.
         inj = Injector()
         if args[0] == '--keys':
             # The session's keyboard joins the seat with its first key, and the client misses
