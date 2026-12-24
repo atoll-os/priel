@@ -37,7 +37,9 @@
  * list.
  *
  * Put the wrapper directly into a [class@Priel.ScrollView] or a [class@Gtk.ScrolledWindow], and
- * the list into the wrapper.
+ * the list into the wrapper. An [class@Adw.ClampScrollable] may stand between the two.
+ *
+ * With [class@Priel.SectionSheet] a tap on a header can open a sheet with all the sections.
  *
  * # CSS nodes
  *

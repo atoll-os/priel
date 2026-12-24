@@ -13,6 +13,9 @@ label.bubble.incoming { background-color: var(--card-bg-color); color: var(--car
 label.bubble.outgoing { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }
 .photo-counter { padding: 4px 12px; border-radius: 99px; }
 
+/* The letter stands where the avatars do. */
+.contact-list button.section { padding-left: 10px; padding-right: 10px; }
+
 index-strip { min-width: var(--priel-index-strip-width); }
 index-strip > label { padding: 0 4px; }
 .index-bubble { min-width: var(--priel-index-bubble-size); min-height: var(--priel-index-bubble-size); opacity: 0; transition: opacity var(--priel-index-bubble-duration); }

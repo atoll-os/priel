@@ -241,7 +241,7 @@ test_strip_maps_and_jumps (void)
 
       if (heading && gtk_widget_get_child_visible (t) && gtk_widget_compute_bounds (t, f.parts.all_list, &bounds) &&
           fabs (bounds.origin.y) < 2)
-        top = gtk_label_get_text (GTK_LABEL (heading));
+        top = gtk_button_get_label (GTK_BUTTON (heading));
     }
     g_test_message ("letter %s, top %s, value %f", letter, top, gtk_adjustment_get_value (f.parts.all_vadjustment));
     g_assert_cmpstr (top, ==, letter);

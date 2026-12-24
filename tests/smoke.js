@@ -43,6 +43,16 @@ if (!(sheet instanceof Adw.Dialog) || sheet.menu_model !== menu)
     throw new Error("Priel.MenuSheet did not construct");
 print("MenuSheet constructs");
 
+// The expression is taken over, and one from a script works.
+const letters = new Gtk.ClosureExpression(GObject.TYPE_STRING, item => item.string[0], null);
+const strings = Gtk.StringList.new(["Anke", "Bente"]);
+const header = new Priel.PinnedHeader();
+header.child = new Gtk.ListView({ model: Gtk.NoSelection.new(strings) });
+const sections = Priel.SectionSheet.new(header, letters);
+if (!(sections instanceof Adw.Dialog) || sections.pinned_header !== header || !sections.expression)
+    throw new Error("Priel.SectionSheet did not construct");
+print("SectionSheet constructs");
+
 const inset = new Priel.KeyboardInset({ window: new Gtk.Window() });
 if (!inset || inset.inset !== 0 || !(inset.window instanceof Gtk.Window))
     throw new Error("Priel.KeyboardInset did not construct");

@@ -28,6 +28,7 @@ src/priel-media-viewer.c
 src/priel-menu-sheet.c
 src/priel-message-entry.c
 src/priel-refresh-view.c
+src/priel-section-sheet.c
 src/priel-selection-gesture.c
 src/priel-time-picker.c
 src/priel-view-pager.c

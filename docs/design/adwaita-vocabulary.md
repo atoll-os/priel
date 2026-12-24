@@ -955,6 +955,16 @@ Read 2026-12-24, libadwaita `42f647ff`, GTK `d706775788`. No value was added.
   It is insensitive when the action is missing, disabled or takes another type of target.
 - `hidden-when`: `action-missing`, `action-disabled`, `macos-menubar` (`:101-103`, `:251-283`).
 
+## Section sheet (read for #42)
+
+Read 2026-12-24, libadwaita `42f647ff`, GTK `d706775788`. No colour was added.
+
+- A text button has 17 px padding at each side (`widgets/_buttons.scss:72-75`), so a single letter
+  makes it 50 px wide (*measured*). 48 px is the touch target the library uses elsewhere.
+- `gtk_list_view_scroll_to` with `GTK_LIST_SCROLL_FOCUS` gives a row the focus without selecting it.
+- `gtk_drop_down_new` takes its expression over (`gtkdropdown.c`), and an expression that has no value
+  for an item returns FALSE from `gtk_expression_evaluate`.
+
 ## Popover with content (read for #21)
 
 Read 2026-12-24, GTK `d706775788`. No value was added.
