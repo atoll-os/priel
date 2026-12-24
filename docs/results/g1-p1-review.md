@@ -4,6 +4,8 @@ Prepared 2026-12-23 for Pascal, about 30 minutes on the OnePlus 6T. One session 
 P58, P60, P66 and P98. Say or write what you feel, in any words ("zu träge", "hakelig"); an agent
 copies the sentences here as they are and turns them into defects. Nobody else fills in a verdict.
 
+Part 9 was added on 2026-12-24 for what 0.0.5 to 0.0.7 brought. It takes ten minutes more.
+
 ## Before
 
 - Build and copy: `dev/device.md`, sections 2 and 4. Program: `priel/build-device/demo/priel-demo`.
@@ -97,7 +99,21 @@ Words:
 
 Words:
 
-### 9. Side by side
+### 9. Clock, Places and Menu sheet (new since 0.0.4)
+
+- **Clock,** a new alarm: roll the hours slowly, then with a flick. Does it stop where you want it?
+  Is the tick for each number good or too much?
+- Tap a number. The keyboard opens only now. Can you see the number while you type?
+- Can your thumb hit the arrows (34 px)?
+- **Places:** the button at the top opens a sheet. The keyboard stays closed until you tap the search.
+  Right, or would you rather type at once? Swipe the sheet down to close it.
+- **Menu sheet:** open the menu, go into the submenu and back. Does the change of height feel calm?
+- **Decides the handle:** a sheet has none to pull. Did you find out by yourself that it can be swiped
+  away?
+
+Words:
+
+### 10. Side by side
 
 Open the system's Dialer, Contacts, Files and Software and do the same gesture there. Anything that
 is better in the system app is the finding that matters most.
@@ -120,6 +136,9 @@ Accepted, accepted with defects, or rejected. Pascal's words decide.
 | P60, P66 | sidebar (A7) | | |
 | P66 | long press as a second action | | |
 | P66 | text guard | | |
+| P102 | time picker | | |
+| #21, #37 | the pane as a sheet, a dialog and a popover | | |
+| #20 | menu sheet | | |
 | P66 | pointer overscroll (needs a mouse or touchpad, not part of this session) | | |
 
 A line "Signed off P16:", "Signed off P23:" and "Signed off P66:", each followed by the date, ends
