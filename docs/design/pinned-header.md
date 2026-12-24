@@ -62,8 +62,11 @@ the list.
    that header itself. A header taller than the copy's (a first header that carries a large title
    its factory leaves out of the copy) keeps showing itself until the difference has scrolled
    out, so the copy takes over exactly where the heading line sits (P83).
-5. Otherwise the pinned section is the one of `h`. Its `GtkListHeader` gives `start` and `end`
-   (`gtk_list_header_get_start`, `gtk_list_header_get_end`, `gtklistheader.h:37`, `:39`).
+5. Otherwise the pinned section is the one of `h`. Its `GtkListHeader` gives the first item
+   (`gtk_list_header_get_item`), and the section model gives `start` and `end` for where that item is.
+   The header's own `start` and `end` are only where the search begins: *measured* in plain GTK 4.24.2, one
+   row inserted at the top leaves them behind in every header that is shown already, while the item is
+   right (#44). The search goes outwards from where the last one ended, so it nearly always hits at once.
 6. `n` is the next sibling after `h` that is a header. If `n` exists and is child-visible, the
    copy's offset is `y = MIN (0, top (n) − H)`, else `y = 0`. `H` is the copy's height, below.
 7. The strip is `H + y` px high. A strip of 0 pins nothing.

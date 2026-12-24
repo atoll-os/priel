@@ -72,6 +72,7 @@ struct _PrielPinnedHeader
   GtkListView *child;
   gboolean     jumping;
   guint        jump_to;
+  gint64       drift; /* how far the last header's item was from where GTK said it is */
   GtkWidget   *copy;
   GtkWidget   *cue;
 
@@ -178,6 +179,43 @@ header_bind (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
 
   if (inner)
     g_hash_table_insert (self->live, inner, header);
+}
+
+/* Where the section of HEADER begins and ends in the list's model.
+ *
+ * GtkListHeader:start and :end stay behind when rows come or go above a header that is shown already
+ * (GTK 4.24.2, docs/design/pinned-header.md, "Where the position comes from"). Its item is right. It is
+ * nearly always where the header says, or a few rows from where the last one was found. */
+static void
+section_of (PrielPinnedHeader *self,
+            GtkListHeader     *header,
+            guint             *start,
+            guint             *end)
+{
+  GtkSelectionModel *selection = gtk_list_view_get_model (self->child);
+  GListModel        *model = G_LIST_MODEL (selection);
+  gpointer           item = gtk_list_header_get_item (header);
+  guint              n = model ? g_list_model_get_n_items (model) : 0;
+  gint64             from = (gint64) gtk_list_header_get_start (header) + self->drift;
+
+  *start = gtk_list_header_get_start (header);
+  *end = gtk_list_header_get_end (header);
+  if (!item || !n || !GTK_IS_SECTION_MODEL (model))
+    return;
+
+  from = CLAMP (from, 0, (gint64) n - 1);
+  for (gint64 away = 0; away < n; away++) {
+    for (int side = away ? -1 : 1; side <= 1; side += 2) {
+      gint64 at = from + side * away;
+      g_autoptr (GObject) there = at >= 0 && at < n ? g_list_model_get_item (model, (guint) at) : NULL;
+
+      if (there == item) {
+        self->drift = at - *start;
+        gtk_section_model_get_section (GTK_SECTION_MODEL (model), (guint) at, start, end);
+        return;
+      }
+    }
+  }
 }
 
 static gboolean
@@ -472,8 +510,7 @@ pin (PrielPinnedHeader *self,
     return FALSE;
 
   live = header_of (self, h);
-  self->start = gtk_list_header_get_start (live);
-  self->end = gtk_list_header_get_end (live);
+  section_of (self, live, &self->start, &self->end);
 
   if (!self->slice_set || self->shown_start != self->start || self->shown_end != self->end) {
     gtk_slice_list_model_set_offset (self->slice, self->start);
@@ -574,9 +611,12 @@ is_first_row (PrielPinnedHeader *self,
               GtkWidget         *row)
 {
   GtkWidget *header = first_header (self, GTK_WIDGET (self->child));
+  guint      start, end;
 
-  return header && gtk_widget_get_next_sibling (header) == row &&
-         gtk_list_header_get_start (header_of (self, header)) == 0;
+  if (!header || gtk_widget_get_next_sibling (header) != row)
+    return FALSE;
+  section_of (self, header_of (self, header), &start, &end);
+  return start == 0;
 }
 
 /* A list view scrolls a row that takes the focus to its own upper edge, which is under the
@@ -640,9 +680,12 @@ priel_pinned_header_size_allocate (GtkWidget *widget,
     for (GtkWidget *t = gtk_widget_get_first_child (GTK_WIDGET (self->child)); t; t = gtk_widget_get_next_sibling (t)) {
       GtkListHeader *lh = header_of (self, t);
       int            top;
+      guint          start, end;
 
-      if (lh && gtk_list_header_get_start (lh) == self->jump_to && gtk_widget_get_child_visible (t) &&
-          top_of (self, t, &top, NULL) && top != 0) {
+      if (!lh)
+        continue;
+      section_of (self, lh, &start, &end);
+      if (start == self->jump_to && gtk_widget_get_child_visible (t) && top_of (self, t, &top, NULL) && top != 0) {
         gtk_adjustment_set_value (self->vadjustment, gtk_adjustment_get_value (self->vadjustment) + top);
         gtk_widget_allocate (GTK_WIDGET (self->child), width, height, baseline, NULL);
         break;
