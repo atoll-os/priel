@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 14:20+0100\n"
+"POT-Creation-Date: 2026-12-24 00:48+0100\n"
 "PO-Revision-Date: 2026-11-26 19:43+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: demo/apps/demo-adaptive-pane.c:69 demo/demo-apps.c:39
+#: demo/apps/demo-adaptive-pane.c:69 demo/demo-apps.c:40
 msgid "Adaptive pane"
 msgstr "Adaptive Seitenleiste"
 
@@ -32,7 +32,7 @@ msgid "Alarm in %d h %d min"
 msgstr "Wecker in %d Std. %d Min."
 
 #: demo/apps/demo-clock.c:244 demo/apps/demo-messages.c:567
-#: demo/demo-contacts.c:546 demo/demo-contacts.c:613
+#: demo/demo-contacts.c:546 demo/demo-contacts.c:614
 #: demo/demo-message-list.c:182 demo/demo-message-list.c:265
 msgid "_Delete"
 msgstr "_Löschen"
@@ -184,7 +184,7 @@ msgid "Stopwatch"
 msgstr "Stoppuhr"
 
 #: demo/apps/demo-clock.c:951 demo/apps/demo-clock.c:969
-#: demo/apps/demo-settings.c:522 demo/demo-apps.c:27
+#: demo/apps/demo-settings.c:522 demo/demo-apps.c:28
 msgid "Clock"
 msgstr "Uhr"
 
@@ -196,7 +196,7 @@ msgstr "Nicht verbunden. Die Nachricht bleibt erhalten."
 msgid "Offline"
 msgstr "Offline"
 
-#: demo/apps/demo-composer.c:90 demo/demo-apps.c:35
+#: demo/apps/demo-composer.c:90 demo/demo-apps.c:36
 msgid "Composer"
 msgstr "Eingabeleiste"
 
@@ -237,7 +237,7 @@ msgstr "Archiviert"
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: demo/apps/demo-filter-chip.c:99 demo/demo-apps.c:37
+#: demo/apps/demo-filter-chip.c:99 demo/demo-apps.c:38
 msgid "Filter chip"
 msgstr "Filter-Chip"
 
@@ -248,6 +248,79 @@ msgstr "Umbrechend"
 #: demo/apps/demo-filter-chip.c:125
 msgid "Scrolling"
 msgstr "Scrollend"
+
+#. What the actions say, by the target of the menu items.
+#: demo/apps/demo-menu-sheet.c:29
+msgid "Opened"
+msgstr "Geöffnet"
+
+#: demo/apps/demo-menu-sheet.c:29
+msgid "Renamed"
+msgstr "Umbenannt"
+
+#: demo/apps/demo-menu-sheet.c:29
+msgid "Sent by mail"
+msgstr "Per E-Mail gesendet"
+
+#: demo/apps/demo-menu-sheet.c:29
+msgid "Sent to a device nearby"
+msgstr "An ein Gerät in der Nähe gesendet"
+
+#: demo/apps/demo-menu-sheet.c:49
+msgid "_Open"
+msgstr "Ö_ffnen"
+
+#: demo/apps/demo-menu-sheet.c:50
+msgid "_Rename"
+msgstr "_Umbenennen"
+
+#: demo/apps/demo-menu-sheet.c:51
+msgid "_Paste"
+msgstr "E_infügen"
+
+#: demo/apps/demo-menu-sheet.c:52
+msgid "_Mail"
+msgstr "_E-Mail"
+
+#: demo/apps/demo-menu-sheet.c:53
+msgid "_Nearby"
+msgstr "In der _Nähe"
+
+#: demo/apps/demo-menu-sheet.c:54
+msgid "_Share"
+msgstr "_Teilen"
+
+#: demo/apps/demo-menu-sheet.c:56
+msgid "By _Name"
+msgstr "Nach _Name"
+
+#: demo/apps/demo-menu-sheet.c:57
+msgid "By _Size"
+msgstr "Nach _Größe"
+
+#: demo/apps/demo-menu-sheet.c:58
+msgid "Show _Hidden Files"
+msgstr "_Verborgene Dateien anzeigen"
+
+#: demo/apps/demo-menu-sheet.c:59
+msgid "Sort"
+msgstr "Sortieren"
+
+#: demo/apps/demo-menu-sheet.c:70 demo/apps/demo-menu-sheet.c:124
+msgid "Harbour.odt"
+msgstr "Hafen.odt"
+
+#: demo/apps/demo-menu-sheet.c:103 demo/demo-apps.c:42
+msgid "Menu sheet"
+msgstr "Menüblatt"
+
+#: demo/apps/demo-menu-sheet.c:114 demo/apps/demo-menu-sheet.c:117
+msgid "File Menu"
+msgstr "Dateimenü"
+
+#: demo/apps/demo-menu-sheet.c:125
+msgid "Open the menu at the top, then make the window wider"
+msgstr "Öffnen Sie das Menü oben und machen Sie dann das Fenster breiter"
 
 #: demo/apps/demo-messages.c:95
 msgid "Are you coming to the harbour later?"
@@ -395,7 +468,7 @@ msgstr "_Gelesen"
 
 #: demo/apps/demo-messages.c:1053 demo/apps/demo-messages.c:1183
 #: demo/apps/demo-messages.c:1267 demo/apps/demo-messages.c:1308
-#: demo/apps/demo-settings.c:521 demo/demo-apps.c:31 demo/main.c:119
+#: demo/apps/demo-settings.c:521 demo/demo-apps.c:32 demo/main.c:119
 msgid "Messages"
 msgstr "Nachrichten"
 
@@ -420,7 +493,7 @@ msgstr "Posteingang"
 
 #: demo/apps/demo-messages.c:1317 demo/apps/demo-settings.c:272
 #: demo/apps/demo-settings.c:284 demo/apps/demo-settings.c:550
-#: demo/demo-contacts.c:1077
+#: demo/demo-contacts.c:1078
 msgid "_Cancel"
 msgstr "A_bbrechen"
 
@@ -620,8 +693,8 @@ msgid "Alarms always ring"
 msgstr "Wecker klingeln immer"
 
 #. The header bar: the title and, in selection mode, the count.
-#: demo/apps/demo-settings.c:523 demo/demo-apps.c:25 demo/demo-contacts.c:728
-#: demo/demo-contacts.c:983 demo/demo-contacts.c:1061
+#: demo/apps/demo-settings.c:523 demo/demo-apps.c:26 demo/demo-contacts.c:729
+#: demo/demo-contacts.c:984 demo/demo-contacts.c:1062
 msgid "Contacts"
 msgstr "Kontakte"
 
@@ -695,7 +768,7 @@ msgstr "Gerätename und System"
 
 #. The clamp's own margin already insets it: the title lines up with the edge of the list.
 #: demo/apps/demo-settings.c:652 demo/apps/demo-settings.c:718
-#: demo/apps/demo-settings.c:724 demo/demo-apps.c:29
+#: demo/apps/demo-settings.c:724 demo/demo-apps.c:30
 msgid "Settings"
 msgstr "Einstellungen"
 
@@ -973,7 +1046,7 @@ msgid "Undo"
 msgstr "Rückgängig"
 
 #: demo/apps/demo-photos.c:947 demo/apps/demo-photos.c:1020
-#: demo/apps/demo-photos.c:1062 demo/demo-apps.c:33
+#: demo/apps/demo-photos.c:1062 demo/demo-apps.c:34
 msgid "Photos"
 msgstr "Fotos"
 
@@ -981,41 +1054,45 @@ msgstr "Fotos"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: demo/apps/demo-photos.c:1027 demo/demo-contacts.c:1082
+#: demo/apps/demo-photos.c:1027 demo/demo-contacts.c:1083
 msgid "Delete"
 msgstr "Löschen"
 
-#: demo/demo-apps.c:25
+#: demo/demo-apps.c:26
 msgid "People, favourites and recent calls"
 msgstr "Personen, Favoriten und letzte Anrufe"
 
-#: demo/demo-apps.c:27
+#: demo/demo-apps.c:28
 msgid "Alarms, world clocks, timer and stopwatch"
 msgstr "Wecker, Weltuhren, Timer und Stoppuhr"
 
-#: demo/demo-apps.c:29
+#: demo/demo-apps.c:30
 msgid "Wi-Fi, display, sound and more"
 msgstr "WLAN, Anzeige, Ton und mehr"
 
-#: demo/demo-apps.c:31
+#: demo/demo-apps.c:32
 msgid "Conversations, bubbles and archive"
 msgstr "Unterhaltungen, Sprechblasen und Archiv"
 
-#: demo/demo-apps.c:33
+#: demo/demo-apps.c:34
 msgid "Photos by month, with a viewer you swipe and zoom"
 msgstr "Fotos nach Monat, mit einem Betrachter zum Wischen und Zoomen"
 
-#: demo/demo-apps.c:35
+#: demo/demo-apps.c:36
 msgid "A message entry that grows, with an action button"
 msgstr "Ein Nachrichtenfeld, das mitwächst, mit Aktionsknopf"
 
-#: demo/demo-apps.c:37
+#: demo/demo-apps.c:38
 msgid "Chips that toggle a filter, some you can remove"
 msgstr "Chips, die einen Filter umschalten, manche lassen sich entfernen"
 
-#: demo/demo-apps.c:39
+#: demo/demo-apps.c:40
 msgid "A detail that is a sheet, a dialog or a side pane"
 msgstr "Ein Detail als Blatt, Dialog oder Seitenleiste"
+
+#: demo/demo-apps.c:42
+msgid "A menu that is a popover or, on a phone, a sheet"
+msgstr "Ein Menü als Popover oder, auf dem Telefon, als Blatt"
 
 #: demo/demo-contact.c:223
 msgid "Tuesday"
@@ -1091,52 +1168,52 @@ msgstr "Aus den _Favoriten entfernen"
 msgid "Add to _Favourites"
 msgstr "Zu den _Favoriten hinzufügen"
 
-#: demo/demo-contacts.c:942 demo/priel-demo-window.ui:8
+#: demo/demo-contacts.c:943 demo/priel-demo-window.ui:8
 msgid "_Record Measurements"
 msgstr "_Messung aufzeichnen"
 
-#: demo/demo-contacts.c:943 demo/priel-demo-window.ui:12
+#: demo/demo-contacts.c:944 demo/priel-demo-window.ui:12
 msgid "_Inspector"
 msgstr "I_nspektor"
 
-#: demo/demo-contacts.c:944 demo/priel-demo-window.ui:16
+#: demo/demo-contacts.c:945 demo/priel-demo-window.ui:16
 msgid "A_daptive Preview"
 msgstr "A_daptive Vorschau"
 
-#: demo/demo-contacts.c:945 demo/demo-home.c:38 demo/priel-demo-window.ui:22
+#: demo/demo-contacts.c:946 demo/demo-home.c:38 demo/priel-demo-window.ui:22
 msgid "_Preferences"
 msgstr "_Einstellungen"
 
-#: demo/demo-contacts.c:946 demo/demo-home.c:39 demo/priel-demo-window.ui:26
+#: demo/demo-contacts.c:947 demo/demo-home.c:39 demo/priel-demo-window.ui:26
 msgid "_Keyboard Shortcuts"
 msgstr "_Tastenkürzel"
 
-#: demo/demo-contacts.c:947 demo/demo-home.c:40 demo/priel-demo-window.ui:30
+#: demo/demo-contacts.c:948 demo/demo-home.c:40 demo/priel-demo-window.ui:30
 msgid "_About Priel Demo"
 msgstr "_Info zu Priel Demo"
 
-#: demo/demo-contacts.c:1027
+#: demo/demo-contacts.c:1028
 msgid "All"
 msgstr "Alle"
 
-#: demo/demo-contacts.c:1028
+#: demo/demo-contacts.c:1029
 msgid "Favourites"
 msgstr "Favoriten"
 
-#: demo/demo-contacts.c:1029
+#: demo/demo-contacts.c:1030
 msgid "Recent"
 msgstr "Anrufe"
 
-#: demo/demo-contacts.c:1091 demo/demo-home.c:63 demo/main.c:92
+#: demo/demo-contacts.c:1092 demo/demo-home.c:63 demo/main.c:92
 #: demo/priel-demo-window.ui:72
 msgid "Main Menu"
 msgstr "Hauptmenü"
 
-#: demo/demo-contacts.c:1096
+#: demo/demo-contacts.c:1097
 msgid "Search"
 msgstr "Suchen"
 
-#: demo/demo-contacts.c:1101
+#: demo/demo-contacts.c:1102
 msgid "Search contacts"
 msgstr "Kontakte suchen"
 
@@ -1542,7 +1619,11 @@ msgstr "Verkleinern"
 msgid "Zoom In"
 msgstr "Vergrößern"
 
-#: src/priel-refresh-view.c:235 src/priel-refresh-view.c:994
+#: src/priel-menu-sheet.c:893
+msgid "Menu"
+msgstr "Menü"
+
+#: src/priel-refresh-view.c:235 src/priel-refresh-view.c:1000
 msgid "Refreshing"
 msgstr "Wird aktualisiert"
 

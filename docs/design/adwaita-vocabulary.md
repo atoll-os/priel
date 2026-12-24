@@ -931,6 +931,19 @@ source for the look. No value was added.
 - **Reused:** the scroll preset's fling, the band with `c` = 0.55 ("Scrolling"), the navigation spring
   ("Springs").
 
+## Menu sheet (read for #20)
+
+Read 2026-12-24, libadwaita `42f647ff`, GTK `d706775788`. No value was added.
+
+- `AdwPreferencesPage`: `margin: 24px 12px` around its groups and 24 px between them
+  (`widgets/_preferences.scss:1-4`). `AdwPreferencesGroup`: 6 px between heading and list, and 6 px
+  more under the heading (`:6-13`). Its list is a `GtkListBox` with `.boxed-list` and no selection,
+  and Up or Down at its end goes on to the next widget (`adw-preferences-group.ui`).
+- A menu item is a check when its action's state is a boolean and it has no target, and a radio when
+  it has a target and the action a state (`gtkmenutrackeritem.c`, `gtk_menu_tracker_item_action_added`).
+  It is insensitive when the action is missing, disabled or takes another type of target.
+- `hidden-when`: `action-missing`, `action-disabled`, `macos-menubar` (`:101-103`, `:251-283`).
+
 ## Additions (Priel's own values)
 
 Adwaita has no answer for some phone motion and feedback. Since 2026-11-30 Priel may add a value

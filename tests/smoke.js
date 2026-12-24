@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Pascal Garber
 // SPDX-License-Identifier: MIT
 
+import Adw from "gi://Adw?version=1";
 import Gio from "gi://Gio?version=2.0";
 import GObject from "gi://GObject?version=2.0";
 import Gtk from "gi://Gtk?version=4.0";
@@ -26,6 +27,15 @@ time.show_seconds = true;
 if (!time || time.seconds !== 5400 || Priel.TimeColumn)
     throw new Error("Priel.TimePicker did not construct, or its column is public");
 print("TimePicker constructs");
+
+const menu = new Gio.Menu();
+menu.append("Open", "app.open");
+const sheet = Priel.MenuSheet.new(menu);
+sheet.title = "Harbour.odt";
+sheet.add_action_group("doc", new Gio.SimpleActionGroup());
+if (!(sheet instanceof Adw.Dialog) || sheet.menu_model !== menu)
+    throw new Error("Priel.MenuSheet did not construct");
+print("MenuSheet constructs");
 
 const inset = new Priel.KeyboardInset({ window: new Gtk.Window() });
 if (!inset || inset.inset !== 0 || !(inset.window instanceof Gtk.Window))

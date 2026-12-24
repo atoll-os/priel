@@ -11,6 +11,7 @@
 #include "apps/demo-adaptive-pane.h"
 #include "apps/demo-composer.h"
 #include "apps/demo-filter-chip.h"
+#include "apps/demo-menu-sheet.h"
 #include "apps/demo-messages.h"
 #include "demo-contacts.h"
 #include "demo-settings.h"
@@ -38,6 +39,8 @@ static const DemoApp apps[] = {
     NEW (demo_filter_chip_new), MOUSE_DRAG (demo_filter_chip_set_mouse_drag) },
   { "adaptive-pane", N_ ("Adaptive pane"), N_ ("A detail that is a sheet, a dialog or a side pane"), "sidebar-show-right-symbolic",
     NEW (demo_adaptive_pane_new), MOUSE_DRAG (demo_adaptive_pane_set_mouse_drag) },
+  { "menu-sheet", N_ ("Menu sheet"), N_ ("A menu that is a popover or, on a phone, a sheet"), "view-more-symbolic",
+    NEW (demo_menu_sheet_new), MOUSE_DRAG (demo_menu_sheet_set_mouse_drag) },
 };
 
 guint

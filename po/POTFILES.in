@@ -4,6 +4,7 @@ demo/apps/demo-adaptive-pane.c
 demo/apps/demo-clock.c
 demo/apps/demo-composer.c
 demo/apps/demo-filter-chip.c
+demo/apps/demo-menu-sheet.c
 demo/apps/demo-messages.c
 demo/apps/demo-settings.c
 demo/data/demo-data.c
@@ -23,6 +24,7 @@ src/priel-adaptive-pane.c
 src/priel-composer-bar.c
 src/priel-filter-chip.c
 src/priel-media-viewer.c
+src/priel-menu-sheet.c
 src/priel-message-entry.c
 src/priel-refresh-view.c
 src/priel-selection-gesture.c
