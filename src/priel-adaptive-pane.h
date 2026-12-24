@@ -53,6 +53,10 @@ PRIEL_API gboolean priel_adaptive_pane_get_open (PrielAdaptivePane *self);
 PRIEL_API void     priel_adaptive_pane_set_open (PrielAdaptivePane *self,
                                                  gboolean           open);
 
+PRIEL_API GtkWidget *priel_adaptive_pane_get_initial_focus (PrielAdaptivePane *self);
+PRIEL_API void       priel_adaptive_pane_set_initial_focus (PrielAdaptivePane *self,
+                                                            GtkWidget         *widget);
+
 PRIEL_API gboolean priel_adaptive_pane_get_pointing_to (PrielAdaptivePane *self,
                                                         GdkRectangle      *rect);
 PRIEL_API void     priel_adaptive_pane_set_pointing_to (PrielAdaptivePane  *self,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 01:49+0100\n"
+"POT-Creation-Date: 2026-12-24 06:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1575,7 +1575,7 @@ msgstr ""
 msgid "Pull it down or flick it away"
 msgstr ""
 
-#: src/priel-adaptive-pane.c:1039 src/priel-adaptive-pane.c:1040
+#: src/priel-adaptive-pane.c:1087 src/priel-adaptive-pane.c:1088
 #: src/priel-media-viewer.c:2518
 msgid "Close"
 msgstr ""
@@ -1607,7 +1607,7 @@ msgstr ""
 msgid "Zoom In"
 msgstr ""
 
-#: src/priel-menu-sheet.c:893
+#: src/priel-menu-sheet.c:906
 msgid "Menu"
 msgstr ""
 
@@ -1636,55 +1636,55 @@ msgstr[1] ""
 msgid "Selection mode ended"
 msgstr ""
 
-#: src/priel-time-picker.c:202
+#: src/priel-time-picker.c:204
 msgid "Duration"
 msgstr ""
 
-#: src/priel-time-picker.c:202
+#: src/priel-time-picker.c:204
 msgid "Time"
 msgstr ""
 
-#: src/priel-time-picker.c:658
+#: src/priel-time-picker.c:694
 msgid "Hours"
 msgstr ""
 
-#: src/priel-time-picker.c:658
+#: src/priel-time-picker.c:694
 msgid "Minutes"
 msgstr ""
 
-#: src/priel-time-picker.c:658
+#: src/priel-time-picker.c:694
 msgid "Seconds"
 msgstr ""
 
-#: src/priel-time-picker.c:659
+#: src/priel-time-picker.c:695
 msgid "Increase Hours"
 msgstr ""
 
-#: src/priel-time-picker.c:659
+#: src/priel-time-picker.c:695
 msgid "Increase Minutes"
 msgstr ""
 
-#: src/priel-time-picker.c:659
+#: src/priel-time-picker.c:695
 msgid "Increase Seconds"
 msgstr ""
 
-#: src/priel-time-picker.c:660
+#: src/priel-time-picker.c:696
 msgid "Decrease Hours"
 msgstr ""
 
-#: src/priel-time-picker.c:660
+#: src/priel-time-picker.c:696
 msgid "Decrease Minutes"
 msgstr ""
 
-#: src/priel-time-picker.c:660
+#: src/priel-time-picker.c:696
 msgid "Decrease Seconds"
 msgstr ""
 
-#: src/priel-time-picker.c:680
+#: src/priel-time-picker.c:716
 msgid "AM"
 msgstr ""
 
-#: src/priel-time-picker.c:681
+#: src/priel-time-picker.c:717
 msgid "PM"
 msgstr ""
 

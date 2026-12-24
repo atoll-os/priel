@@ -23,6 +23,7 @@ typedef struct
   GtkWidget         *entry;
   GtkWidget         *list;
   guint              closed;
+  guint              entry_focused;
 } Host;
 
 static void
@@ -294,6 +295,107 @@ test_nothing_to_focus (void)
 }
 
 static void
+note_focus (Host *host)
+{
+  if (has_focus (host, host->entry))
+    host->entry_focused++;
+}
+
+/* The app says what has the focus first. An entry that would have had it, and with it the on-screen
+ * keyboard, never does. */
+static void
+test_initial_focus (gconstpointer data)
+{
+  Host       host;
+  GtkWidget *content, *row;
+  gboolean   popover = g_str_equal (data, "popover");
+
+  host_init (&host, popover ? 800 : 360);
+  if (g_str_equal (data, "dialog"))
+    priel_adaptive_pane_set_presentation (host.pane, PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG);
+  content = priel_adaptive_pane_get_content (host.pane);
+  gtk_box_reorder_child_after (GTK_BOX (content), host.entry, NULL);
+  row = GTK_WIDGET (gtk_list_box_get_row_at_index (GTK_LIST_BOX (host.list), 2));
+  g_object_set (host.pane, "initial-focus", row, NULL);
+  g_signal_connect_swapped (host.window, "notify::focus-widget", G_CALLBACK (note_focus), &host);
+
+  for (int i = 0; i < 2; i++) {
+    priel_adaptive_pane_set_open (host.pane, TRUE);
+    spin (700);
+    g_assert_true (popover ? in_popover (&host) : in_sheet (&host));
+    g_assert_true (focus_of (&host) == row);
+    /* Only the beginning is the app's. */
+    gtk_widget_grab_focus (host.list);
+    spin (200);
+    g_assert_true (focus_of (&host) == host.list);
+    priel_adaptive_pane_set_open (host.pane, FALSE);
+    spin (400);
+    g_assert_true (has_focus (&host, host.opener));
+  }
+  g_assert_cmpuint (host.entry_focused, ==, 0);
+
+  /* What cannot have it leaves it to the container. */
+  gtk_widget_set_visible (row, FALSE);
+  priel_adaptive_pane_set_open (host.pane, TRUE);
+  spin (700);
+  g_assert_true (has_focus (&host, priel_adaptive_pane_get_toolbar (host.pane)));
+  g_assert_false (focus_of (&host) == row);
+  priel_adaptive_pane_set_open (host.pane, FALSE);
+  spin (400);
+
+  /* And one that is gone is forgotten. */
+  gtk_list_box_remove (GTK_LIST_BOX (host.list), row);
+  g_object_get (host.pane, "initial-focus", &row, NULL);
+  g_assert_null (row);
+  host_done (&host);
+}
+
+static void
+close_on_focus (Host *host)
+{
+  if (has_focus (host, priel_adaptive_pane_get_toolbar (host->pane)))
+    priel_adaptive_pane_set_open (host->pane, FALSE);
+}
+
+/* An app that closes the pane as soon as something in it has the focus gets a closed pane. */
+static void
+test_closed_by_the_focus (gconstpointer data)
+{
+  Host host;
+
+  host_init (&host, g_str_equal (data, "popover") ? 800 : 360);
+  g_object_set (host.pane, "initial-focus", host.entry, NULL);
+  g_signal_connect_swapped (host.window, "notify::focus-widget", G_CALLBACK (close_on_focus), &host);
+  priel_adaptive_pane_set_open (host.pane, TRUE);
+  spin (700);
+  g_assert_false (priel_adaptive_pane_get_open (host.pane));
+  g_assert_false (in_popover (&host));
+  g_assert_false (in_sheet (&host));
+  g_assert_true (has_focus (&host, host.opener));
+  host_done (&host);
+}
+
+/* From inline, where opening moves no focus, into a place that needs one. */
+static void
+test_initial_focus_crossing (void)
+{
+  Host       host;
+  GtkWidget *row;
+
+  host_init (&host, 800);
+  priel_adaptive_pane_set_presentation (host.pane, PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+  row = GTK_WIDGET (gtk_list_box_get_row_at_index (GTK_LIST_BOX (host.list), 2));
+  g_object_set (host.pane, "initial-focus", row, NULL);
+  priel_adaptive_pane_set_open (host.pane, TRUE);
+  spin (300);
+  g_assert_true (has_focus (&host, host.opener));
+  priel_adaptive_pane_set_presentation (host.pane, PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET);
+  spin (700);
+  g_assert_true (focus_of (&host) == row);
+  host_done (&host);
+}
+
+static void
 test_pointing_to (void)
 {
   Host         host;
@@ -390,6 +492,12 @@ main (int   argc,
   g_test_add_func ("/pane-popover/hidden", test_hidden);
   g_test_add_func ("/pane-popover/nothing-to-focus", test_nothing_to_focus);
   g_test_add_func ("/pane-popover/pointing-to", test_pointing_to);
+  g_test_add_data_func ("/pane-popover/initial-focus/popover", "popover", test_initial_focus);
+  g_test_add_data_func ("/pane-popover/initial-focus/sheet", "sheet", test_initial_focus);
+  g_test_add_data_func ("/pane-popover/initial-focus/dialog", "dialog", test_initial_focus);
+  g_test_add_func ("/pane-popover/initial-focus/crossing", test_initial_focus_crossing);
+  g_test_add_data_func ("/pane-popover/closed-by-the-focus/popover", "popover", test_closed_by_the_focus);
+  g_test_add_data_func ("/pane-popover/closed-by-the-focus/sheet", "sheet", test_closed_by_the_focus);
 #ifdef INJECT_PROGRAM
   g_test_add_data_func ("/pane-popover/closes/escape", "escape", test_person);
   g_test_add_data_func ("/pane-popover/closes/escape-elsewhere", "escape-elsewhere", test_person);

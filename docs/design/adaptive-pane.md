@@ -14,6 +14,7 @@ libadwaita 1.10.0, font Adwaita Sans 11, at the window size named with the numbe
 
 Extended 2026-12-24 by the orchestrating session (Opus 5.6) for issue #21 with a fourth presentation,
 `popover`. It is in its own section, "The popover"; the rest of this file is about the other three.
+Extended the same day for #37: the height that follows the content, and `initial-focus`.
 
 **Kind:** upstream candidate (decision 0009, M2). The pane does not know what it shows.
 
@@ -65,7 +66,7 @@ here: content and title, `open`, `closed`, the sheet, and the move that keeps th
 | header | none. The title is the popover's accessible name. There is no close button, as in any popover |
 | size | the content's. The 360 sp are for the other three |
 | modal | yes, GTK's `autohide` |
-| opening | the first control in the content has the focus. Without a control the popover itself has it, so a screen reader reads its name and Escape arrives |
+| opening | `initial-focus`, or else the first control in the content, has the focus. Without a control the popover itself has it, so a screen reader reads its name and Escape arrives |
 | closing by the person | Escape or a press outside; emits `closed` |
 | focus after closing | to the widget that had it when the pane opened, in every way of closing. GTK's own Escape gives it to the popover's parent (`cascade_popdown`, `gtkpopover.c:2445`), so the pane has an Escape of its own there |
 | motion | none, as in GTK |
@@ -73,6 +74,11 @@ here: content and title, `open`, `closed`, the sheet, and the move that keeps th
 - **It shows only while the pane is mapped.** A breakpoint hides what it changes for a frame, and a page
   can go and come back. The popover goes with the pane and comes back with it; `open` stays TRUE and
   nothing is emitted.
+- **It needs a visible child to point at.** *Measured* with the child hidden and the pane still shown:
+  the popover shows, at a pane of 0 × 0 px, and points at nothing. When the pane is hidden too it does
+  not show. An app that hides the button, for instance because nothing is chosen yet, sets
+  `presentation` to `dialog` for that time, also while the pane is open: that is a crossing like any
+  other.
 - **A press outside closes it and does nothing else,** also on the button that opened it. That is
   `autohide`.
 - **Crossing** to and from every other presentation moves the same toolbar view, as in "Crossing a
@@ -109,11 +115,11 @@ than its window; the size class is still the window's, as in the TS hosts.
 | inline border | 1 px on the pane's inner edge, drawn inside the 360 | `.sidebar-pane.end` |
 | header | 46 px, the title centred, one button at the end | all three presentations |
 | close button | 34 × 34 px, 6 px from the top and from the end edge | all three presentations |
-| dialog width | `content-width` 360 sp, converted to px and updated with the text scale | 800 × 700: 360 px at x 220 |
-| dialog height | `content-height` −1, the content's natural height | four rows: 289 px, centred at y 206 |
+| dialog width | 360 sp, the natural width of the dialog's child, updated with the text scale | 800 × 700: 360 px at x 220 |
+| dialog height | the content's natural height, also when it changes | four rows: 289 px, centred at y 206; a fifth row: 344 px |
 | dialog, long content | the window's height less 20 px above and below | forty rows at 800 × 700: 660 px from y 20 |
 | sheet width | 360 px at least, the window's width at most, centred | 360 wide: 0 to 360; 599 wide: 120 to 480 |
-| sheet height | the content's natural height | four rows at 360 × 720: 289 px, top at y 431 |
+| sheet height | the content's natural height, also when it changes | four rows at 360 × 720: 289 px, top at y 431 |
 | sheet, long content | the window's height less 30 px at the top | forty rows at 360 × 720: 690 px; at 360 × 294: 264 px |
 
 - **360** is the one width of all three. It is `AdwDialog`'s own minimum for its sheet
@@ -123,6 +129,10 @@ than its window; the size class is still the window's, as in the TS hosts.
   `AdwDialog` has its own rules for both, and they are the ones in the table.
 - **`sp`.** The inline width and the dialog's `content-width` are 360 sp through
   `adw_length_unit_to_px`. Inline only exists from 1024 sp, so the main child keeps 664 sp.
+- **The dialog has `follows-content-size`.** Without it `AdwDialog` measures the height once, when it
+  gets its child, and a search that finds more than the list had scrolls in the old height (#37). With
+  it `content-width` no longer counts and the dialog is as wide as its child would like to be, so the
+  child is a bin whose natural width is the 360 sp. As in every libadwaita sheet the change is a jump.
 - **Height follows the content,** so the host's content scrolls itself: a `GtkScrolledWindow`
   with `propagate-natural-height`, as in the references. The pane adds no scrolled window.
 - **Minimum size.** With the pane open inline, the widget's minimum width is the main child's
@@ -224,6 +234,12 @@ radius, shadow and dimming.
 
 ## Focus
 
+- **`initial-focus`** names the widget in the content that has the focus first, in every presentation
+  but `inline`. Without it GTK takes the first control. In a pane that begins with a search that is the
+  entry, and a phone opens its keyboard over the list. The widget has the focus from the beginning, so
+  the entry never gets it for a moment. A hidden or insensitive widget is passed over. It counts when
+  the pane opens, and when it comes from inline with the focus outside of it; every other crossing
+  keeps the focus where it is.
 - **Opening as dialog or sheet** moves the focus into the pane and gives it back to the widget
   that had it when the pane closes. Both are `AdwDialog`'s (*measured:* focus inside after
   `present`, back on the opener after `close`).
@@ -301,6 +317,7 @@ Not an API promise: no `PRIEL_AVAILABLE_IN_*` before v1's API gate. P88 needs th
 | `get_pointing_to`, `set_pointing_to` | the rectangle that the popover points at, or none for the whole child |
 | `content` | the pane's content child |
 | `title` | the pane's title, plain |
+| `initial-focus` | the widget in the content that has the focus when the pane opens; default none, the first control |
 | `open` | read and write, notified on every change. Setting it FALSE is the silent close |
 | signal `closed` | the person closed the pane. Not emitted for the host's own close or for a change of presentation |
 
@@ -325,7 +342,7 @@ host's.
 - **The close button's** name is "Close".
 - **Large text.** The breakpoints are in `sp`, so 200 % halves the class: a 1024 px window gets
   the sheet (*measured*), a 1600 px window the dialog, and inline starts at 2048 px. The header
-  stays 46 px and the close button 34 px. The inline width and the dialog's `content-width`
+  stays 46 px and the close button 34 px. The inline width and the dialog's width
   double with the text, so the content keeps the line lengths it has at 100 %. At 360 × 294 the
   sheet is 264 px high and its content scrolls.
 - **RTL.** The inline pane is at the left, its border on its right edge by the stock rule; the

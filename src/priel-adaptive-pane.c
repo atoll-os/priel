@@ -6,6 +6,7 @@
 #include "priel-adaptive-pane-private.h"
 
 #include "priel-announce-private.h"
+#include "priel-dialog-size-private.h"
 
 #define _(s) g_dgettext ("priel", s)
 
@@ -45,8 +46,8 @@
  *
  * The popover has no header and is as large as its content. It points at the whole child, or at the
  * rectangle set with [method@Priel.AdaptivePane.set_pointing_to]. It shows only while the pane is
- * mapped. What a person typed, the scroll position and the focus stay when the window changes its
- * width.
+ * mapped, and it needs a visible child to point at: while the button is hidden, use `dialog`. What a
+ * person typed, the scroll position and the focus stay when the window changes its width.
  *
  * # Closing
  *
@@ -96,6 +97,7 @@ struct _PrielAdaptivePane
   char                         *title;
   PrielAdaptivePanePresentation presentation;
   gboolean                      open;
+  GtkWidget                    *initial_focus;
 
   Place               place;
   AdwDialog          *dialog;
@@ -132,6 +134,7 @@ enum {
   PROP_CONTENT,
   PROP_TITLE,
   PROP_OPEN,
+  PROP_INITIAL_FOCUS,
   N_PROPS
 };
 
@@ -298,7 +301,7 @@ take_back (PrielAdaptivePane *self)
   g_clear_signal_handler (&self->leaving_unmap_id, dialog);
   g_clear_handle_id (&self->leaving_idle_id, g_source_remove);
   gtk_widget_set_visible (GTK_WIDGET (dialog), FALSE);
-  adw_dialog_set_child (dialog, NULL);
+  priel_dialog_empty (dialog);
   g_object_unref (dialog);
 }
 
@@ -347,7 +350,7 @@ teardown_dialog_full (PrielAdaptivePane *self,
   g_signal_handler_disconnect (dialog, self->dialog_closed_id);
   self->dialog_closed_id = 0;
   gtk_widget_set_visible (GTK_WIDGET (dialog), FALSE);
-  adw_dialog_set_child (dialog, NULL);
+  priel_dialog_empty (dialog);
   if (later)
     g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, force_close_idle, dialog, g_object_unref);
   else {
@@ -396,11 +399,8 @@ place_modal (PrielAdaptivePane *self)
   gtk_widget_set_visible (self->header, TRUE);
   self->dialog = g_object_ref_sink (adw_dialog_new ());
   adw_dialog_set_title (self->dialog, self->title);
-  adw_dialog_set_content_width (self->dialog, sp_to_px (self, PANE_WIDTH_SP));
-  /* content-height stays at its default, -1, the content's natural height: setting -1 explicitly
-   * makes AdwDialog read 200 (measured, libadwaita 1.9). */
   adw_dialog_set_presentation_mode (self->dialog, dialog_mode (self));
-  adw_dialog_set_child (self->dialog, self->toolbar);
+  priel_dialog_fill (self->dialog, self->toolbar, PANE_WIDTH_SP, ADW_LENGTH_UNIT_SP);
   self->dialog_closed_id = g_signal_connect (self->dialog, "closed", G_CALLBACK (dialog_closed_cb), self);
   self->place = PLACE_MODAL;
   gtk_accessible_reset_relation (GTK_ACCESSIBLE (self->toolbar), GTK_ACCESSIBLE_RELATION_LABELLED_BY);
@@ -468,7 +468,6 @@ place_popover (PrielAdaptivePane *self)
   gtk_widget_set_focusable (self->popover, !content || !can_take_focus (content));
   if (gtk_widget_get_focusable (self->popover))
     gtk_root_set_focus (gtk_widget_get_root (GTK_WIDGET (self)), self->popover);
-  gtk_popover_popup (GTK_POPOVER (self->popover));
 }
 
 /* Not gtk_popover_popdown (), which moves the focus. */
@@ -596,6 +595,25 @@ keep_focus (PrielAdaptivePane *self,
     self->focus_guard_id = gtk_widget_add_tick_callback (GTK_WIDGET (self), focus_guard_tick, NULL, NULL);
 }
 
+/* Gives the focus to what the app wants to have it first, and says what has it then: an entry hands
+ * it on to its text. NULL when that widget cannot have it now, and the container chooses. */
+static GtkWidget *
+take_initial_focus (PrielAdaptivePane *self)
+{
+  GtkWidget *widget = self->initial_focus;
+
+  if (!inside_toolbar (self, widget))
+    return NULL;
+  for (GtkWidget *w = widget; w != self->toolbar; w = gtk_widget_get_parent (w)) {
+    if (!gtk_widget_get_visible (w))
+      return NULL;
+  }
+  if (!gtk_widget_grab_focus (widget) || !inside_toolbar (self, window_focus (self)))
+    return NULL;
+  self->has_selection = FALSE;
+  return window_focus (self);
+}
+
 static void
 reconcile (PrielAdaptivePane *self)
 {
@@ -667,10 +685,18 @@ reconcile (PrielAdaptivePane *self)
       keep_focus (self, inside);
   } else if (to == PLACE_MODAL) {
     place_modal (self);
+    if (!inside)
+      g_set_weak_pointer (&inside, take_initial_focus (self));
     if (inside && self->dialog)
       keep_focus (self, inside);
   } else if (to == PLACE_POPOVER) {
     place_popover (self);
+    /* Before it shows, or GTK gives the focus to the first control. */
+    if (!inside)
+      g_set_weak_pointer (&inside, take_initial_focus (self));
+    /* The app may have closed the pane in between. */
+    if (self->place == PLACE_POPOVER)
+      gtk_popover_popup (GTK_POPOVER (self->popover));
     /* The header went, and its close button with it. */
     if (inside && gtk_widget_is_visible (inside))
       keep_focus (self, inside);
@@ -692,7 +718,7 @@ settings_changed_cb (GtkSettings *settings G_GNUC_UNUSED,
                      PrielAdaptivePane    *self)
 {
   if (self->dialog)
-    adw_dialog_set_content_width (self->dialog, sp_to_px (self, PANE_WIDTH_SP));
+    gtk_widget_queue_resize (adw_dialog_get_child (self->dialog));
   gtk_widget_queue_resize (GTK_WIDGET (self));
 }
 
@@ -867,6 +893,7 @@ dispose (GObject *object)
     g_clear_pointer (&self->popover, gtk_widget_unparent);
   }
   g_clear_weak_pointer (&self->hidden_focus);
+  g_clear_weak_pointer (&self->initial_focus);
   g_clear_pointer (&self->main_child, gtk_widget_unparent);
   g_clear_object (&self->toolbar);
   g_clear_weak_pointer (&self->remembered);
@@ -907,6 +934,9 @@ get_property (GObject    *object,
   case PROP_OPEN:
     g_value_set_boolean (value, self->open);
     break;
+  case PROP_INITIAL_FOCUS:
+    g_value_set_object (value, self->initial_focus);
+    break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
   }
@@ -935,6 +965,9 @@ set_property (GObject      *object,
     break;
   case PROP_OPEN:
     priel_adaptive_pane_set_open (self, g_value_get_boolean (value));
+    break;
+  case PROP_INITIAL_FOCUS:
+    priel_adaptive_pane_set_initial_focus (self, g_value_get_object (value));
     break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
@@ -1002,6 +1035,23 @@ priel_adaptive_pane_class_init (PrielAdaptivePaneClass *klass)
    */
   props[PROP_OPEN] = g_param_spec_boolean ("open", NULL, NULL, FALSE,
                                            G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
+  /**
+   * PrielAdaptivePane:initial-focus:
+   *
+   * The widget in the content that gets the focus when the pane opens.
+   *
+   * Without it the first control gets the focus. When that is an entry, a phone also opens its
+   * on-screen keyboard; name another widget here, such as the list below a search, to keep it closed.
+   *
+   * The breakpoint that sets the presentation can set this too: the list in a sheet, the search in a
+   * popover.
+   *
+   * It has no effect where opening moves no focus, which is inline, and while the widget is hidden or
+   * insensitive. The pane holds no reference to it.
+   */
+  props[PROP_INITIAL_FOCUS] = g_param_spec_object ("initial-focus", NULL, NULL, GTK_TYPE_WIDGET,
+                                                   G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
   g_object_class_install_properties (object_class, N_PROPS, props);
 
@@ -1246,6 +1296,38 @@ priel_adaptive_pane_set_open (PrielAdaptivePane *self,
   self->open = open;
   reconcile (self);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_OPEN]);
+}
+
+/**
+ * priel_adaptive_pane_get_initial_focus:
+ * @self: a pane
+ *
+ * Returns: (transfer none) (nullable): the widget that gets the focus when the pane opens
+ */
+GtkWidget *
+priel_adaptive_pane_get_initial_focus (PrielAdaptivePane *self)
+{
+  g_return_val_if_fail (PRIEL_IS_ADAPTIVE_PANE (self), NULL);
+
+  return self->initial_focus;
+}
+
+/**
+ * priel_adaptive_pane_set_initial_focus:
+ * @self: a pane
+ * @widget: (nullable): a widget in the content, or `NULL` for the first control
+ *
+ * Sets the widget that gets the focus when the pane opens. An open pane keeps the focus where it is.
+ */
+void
+priel_adaptive_pane_set_initial_focus (PrielAdaptivePane *self,
+                                       GtkWidget         *widget)
+{
+  g_return_if_fail (PRIEL_IS_ADAPTIVE_PANE (self));
+  g_return_if_fail (widget == NULL || GTK_IS_WIDGET (widget));
+
+  if (g_set_weak_pointer (&self->initial_focus, widget))
+    g_object_notify_by_pspec (G_OBJECT (self), props[PROP_INITIAL_FOCUS]);
 }
 
 /**
