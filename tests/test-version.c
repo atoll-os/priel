@@ -12,7 +12,7 @@ static void
 test_version (void)
 {
   g_assert_cmpuint (priel_get_major_version (), ==, PRIEL_MAJOR_VERSION);
-  g_assert_cmpstr (PRIEL_VERSION_S, ==, "0.0.6");
+  g_assert_cmpstr (PRIEL_VERSION_S, ==, "0.0.7");
 }
 
 static void
