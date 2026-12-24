@@ -620,6 +620,57 @@ test_scroll_to_section (gconstpointer data)
   pin_use_scroll_view = FALSE;
 }
 
+/* Rows that come and go above and in the section that is pinned, one by one or all in one frame. The
+ * row with the focus stays, or the list goes where the focus goes. */
+static void
+test_changes_above (gconstpointer data)
+{
+  static const struct
+  {
+    guint section, at;
+    int   change;
+  } steps[] = { { 0, 0, 1 }, { 1, 5, 1 }, { 0, 3, 1 }, { 2, 0, 1 }, { 1, 0, 1 }, { 3, 0, 1 }, { 3, 7, 1 }, { 0, 2, -1 }, { 2, 1, 1 }, { 0, 0, 1 }, { 4, 0, 1 }, { 1, 2, -1 } };
+  PinFixture  f;
+  guint       sizes[] = { 2, 5, 3, 6, 4 };
+  const char *added[] = { NULL, NULL };
+
+  pin_fixture_init (&f, NULL, 0, "rich-list");
+  priel_pinned_header_scroll_to_section (f.wrapper, 10);
+  pin_spin (60);
+  pin_scroll_to (&f, gtk_adjustment_get_value (f.adj) + 20);
+  expect (&f, TRUE, 10, 16, 0);
+
+  for (guint i = 0; i < G_N_ELEMENTS (steps); i++) {
+    g_autoptr (GtkStringList) rows = g_list_model_get_item (G_LIST_MODEL (f.store), steps[i].section);
+    g_autofree char *text = g_strdup_printf ("s%u new%u", steps[i].section, i);
+    guint            start = 0, s = 0, e = 0;
+
+    added[0] = text;
+    gtk_string_list_splice (rows, steps[i].at, steps[i].change < 0, steps[i].change > 0 ? added : NULL);
+    sizes[steps[i].section] += steps[i].change;
+    if (GPOINTER_TO_INT (data) && i + 1 < G_N_ELEMENTS (steps))
+      continue;
+    pin_spin (60);
+    for (guint k = 0; k < 3; k++)
+      start += sizes[k];
+    g_assert_true (priel_pinned_header_get_pinned (f.wrapper, &s, &e, NULL, NULL));
+    g_test_message ("step %u: %u to %u, should be %u to %u", i, s, e, start, start + sizes[3]);
+    g_assert_cmpuint (s, ==, start);
+    g_assert_cmpuint (e, ==, start + sizes[3]);
+  }
+
+  /* And a jump finds its header after that. */
+  for (guint k = 0, start = 0; k < 5; start += sizes[k++]) {
+    g_autofree char *label = g_strdup_printf ("Section %c", 'A' + k);
+
+    priel_pinned_header_scroll_to_section (f.wrapper, start);
+    pin_spin (60);
+    if (k < 4)
+      g_assert_cmpint (header_top (&f, label), ==, 0);
+  }
+  pin_fixture_finish (&f);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -650,6 +701,8 @@ main (int argc, char *argv[])
   g_test_add_func ("/pinned-header-motion/short-scroll-to", test_short_scroll_to);
   g_test_add_data_func ("/pinned-header-motion/scroll-to-section/scrolled-window", GINT_TO_POINTER (0), test_scroll_to_section);
   g_test_add_data_func ("/pinned-header-motion/scroll-to-section/scroll-view", GINT_TO_POINTER (1), test_scroll_to_section);
+  g_test_add_data_func ("/pinned-header-motion/changes-above/one-by-one", GINT_TO_POINTER (0), test_changes_above);
+  g_test_add_data_func ("/pinned-header-motion/changes-above/at-once", GINT_TO_POINTER (1), test_changes_above);
   g_test_add_func ("/pinned-header-motion/tall-first-header", test_tall_first_header);
   g_test_add_func ("/pinned-header-motion/copy-stays-mapped", test_copy_stays_mapped);
   return g_test_run ();
