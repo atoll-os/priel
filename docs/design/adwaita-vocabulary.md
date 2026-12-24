@@ -882,6 +882,16 @@ sources. *Measured* means stock widgets under `dev/headless-run` with libadwaita
   `min-natural-width` 360, not full width, no drag handle (`:512-523`). Escape closes it
   (`:633`). Stock widths: about dialog 360, shortcuts 600, preferences 640. Radius
   `$dialog_radius`, 15 px (`widgets/_dialogs.scss:77`).
+- `AdwDialog` measures its child when it gets it and when `content-width` or `content-height` is set,
+  and keeps the result as the natural size (`set_content_size`, `update_natural_size`). With
+  `follows-content-size` the natural size is the child's at any time, for both directions, and
+  `content-width` has no effect (`:366-383`). *Measured* with 1.10.0: a child that grows from 289 to
+  344 px changes nothing without it, and the sheet with it.
+- `AdwDialog:default-widget` does not hear Enter by itself. The dialog answers the key with the
+  window's signal `activate-default` (`activate_default_cb`), which takes the window's default widget
+  (`gtk_window_real_activate_default`), and it stops the key there. The dialog's own is behind the
+  action `default.activate`, which `gtk_widget_activate_default ()` finds first. Entries call that when
+  they have `activates-default` (*measured* for #36: Return on a focused number did nothing).
 - The floating dialog: scale from 0.8, spring (0.62, 1, 500), damping 1.0 and a fade under reduced
   motion; 20 px kept above and below up to a 720 px window, 30 px at the sides
   (`adw-floating-sheet.c:22-33`, `:76-92`, `:482`).

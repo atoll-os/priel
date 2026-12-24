@@ -55,4 +55,8 @@ PRIEL_API gboolean priel_time_picker_get_twelve_hour (PrielTimePicker *self);
 PRIEL_API void     priel_time_picker_set_twelve_hour (PrielTimePicker *self,
                                                       gboolean         twelve_hour);
 
+PRIEL_API gboolean priel_time_picker_get_activates_default (PrielTimePicker *self);
+PRIEL_API void     priel_time_picker_set_activates_default (PrielTimePicker *self,
+                                                            gboolean         activates_default);
+
 G_END_DECLS
