@@ -70,6 +70,7 @@ struct _PrielTimePicker
   PrielTimePickerMode mode;
   gboolean            show_seconds;
   gboolean            twelve_hour;
+  gboolean            activates_default;
 
   gboolean syncing;
   guint    repeat;
@@ -83,6 +84,7 @@ enum {
   PROP_MODE,
   PROP_SHOW_SECONDS,
   PROP_TWELVE_HOUR,
+  PROP_ACTIVATES_DEFAULT,
   N_PROPS
 };
 
@@ -559,6 +561,9 @@ get_property (GObject    *object,
   case PROP_TWELVE_HOUR:
     g_value_set_boolean (value, self->twelve_hour);
     break;
+  case PROP_ACTIVATES_DEFAULT:
+    g_value_set_boolean (value, self->activates_default);
+    break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
   }
@@ -585,14 +590,31 @@ set_property (GObject      *object,
   case PROP_TWELVE_HOUR:
     priel_time_picker_set_twelve_hour (self, g_value_get_boolean (value));
     break;
+  case PROP_ACTIVATES_DEFAULT:
+    priel_time_picker_set_activates_default (self, g_value_get_boolean (value));
+    break;
   default:
     G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
   }
 }
 
+static gboolean
+enter_cb (GtkWidget     *widget,
+          GVariant *args G_GNUC_UNUSED,
+          gpointer data  G_GNUC_UNUSED)
+{
+  if (!PRIEL_TIME_PICKER (widget)->activates_default)
+    return GDK_EVENT_PROPAGATE;
+
+  gtk_widget_activate_default (widget);
+  return GDK_EVENT_STOP;
+}
+
 static void
 priel_time_picker_class_init (PrielTimePickerClass *klass)
 {
+  static const guint enters[] = { GDK_KEY_Return, GDK_KEY_ISO_Enter, GDK_KEY_KP_Enter };
+
   GObjectClass   *object_class = G_OBJECT_CLASS (klass);
   GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
 
@@ -646,7 +668,21 @@ priel_time_picker_class_init (PrielTimePickerClass *klass)
   props[PROP_TWELVE_HOUR] = g_param_spec_boolean ("twelve-hour", NULL, NULL, FALSE,
                                                   G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
 
+  /**
+   * PrielTimePicker:activates-default:
+   *
+   * Whether Enter in a number activates the default widget of the dialog or the window, as in a
+   * [class@Gtk.Entry].
+   *
+   * Set it when the time is all that the dialog asks for.
+   */
+  props[PROP_ACTIVATES_DEFAULT] = g_param_spec_boolean ("activates-default", NULL, NULL, FALSE,
+                                                        G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY | G_PARAM_STATIC_STRINGS);
+
   g_object_class_install_properties (object_class, N_PROPS, props);
+
+  for (guint i = 0; i < G_N_ELEMENTS (enters); i++)
+    gtk_widget_class_add_binding (widget_class, enters[i], GDK_NO_MODIFIER_MASK, enter_cb, NULL);
 
   gtk_widget_class_set_css_name (widget_class, "time-picker");
   gtk_widget_class_set_accessible_role (widget_class, GTK_ACCESSIBLE_ROLE_GROUP);
@@ -839,6 +875,42 @@ priel_time_picker_set_twelve_hour (PrielTimePicker *self,
   self->twelve_hour = twelve_hour;
   sync_shape (self);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_TWELVE_HOUR]);
+}
+
+/**
+ * priel_time_picker_get_activates_default:
+ * @self: a time picker
+ *
+ * Returns: whether Enter activates the default widget
+ */
+gboolean
+priel_time_picker_get_activates_default (PrielTimePicker *self)
+{
+  g_return_val_if_fail (PRIEL_IS_TIME_PICKER (self), FALSE);
+
+  return self->activates_default;
+}
+
+/**
+ * priel_time_picker_set_activates_default:
+ * @self: a time picker
+ * @activates_default: whether Enter activates the default widget
+ *
+ * Sets whether Enter in a number activates the default widget of the dialog or the window, such as
+ * the one of [property@Adw.Dialog:default-widget].
+ */
+void
+priel_time_picker_set_activates_default (PrielTimePicker *self,
+                                         gboolean         activates_default)
+{
+  g_return_if_fail (PRIEL_IS_TIME_PICKER (self));
+
+  activates_default = !!activates_default;
+  if (self->activates_default == activates_default)
+    return;
+
+  self->activates_default = activates_default;
+  g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ACTIVATES_DEFAULT]);
 }
 
 /* ---- the test seam ---- */

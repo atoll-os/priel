@@ -106,8 +106,15 @@ A focused number is selected as a whole, so the first digit replaces it.
 | Home, End | the smallest number, the largest |
 | Left, Right | the number beside, in every language; at the ends the key passes |
 | Tab | the numbers, then AM and PM, then out |
-| Enter, Escape, anything with Ctrl, Alt or Super | passes, for the dialog |
+| Enter | passes, or with `activates-default` activates the default widget, as in a `GtkEntry` |
+| Escape, anything with Ctrl, Alt or Super | passes, for the dialog |
 | BackSpace | see "Typing" |
+
+**Enter and a dialog's default button.** An `AdwDialog` passes Enter to the default widget of the window
+and not to its own, so its button hears the key only from a widget that asks for it (vocabulary, "Chip
+and pane"). Entries have `activates-default` for that, and so has the picker, off by default like
+theirs, because a dialog may ask for more than the time (#36). It is a key binding of the picker, so AM
+and PM keep their own Enter. In a `GtkWindow` with a default widget the key arrives without it.
 
 The arrows take no focus: Up and Down do the same. A step that a duration's end refuses rings the
 error bell.
@@ -190,6 +197,7 @@ Not an API promise before v1's API gate.
 | `mode` | `TIME` or `DURATION`, default `TIME` |
 | `show-seconds` | whether the third number is there, default FALSE |
 | `twelve-hour` | the twelve-hour clock with AM and PM, default FALSE, without effect on a duration |
+| `activates-default` | whether Enter activates the dialog's or the window's default widget, default FALSE |
 
 There is no signal of its own. `minute-step` was asked for as a possibility and not needed.
 

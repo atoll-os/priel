@@ -432,6 +432,80 @@ test_hardware_keyboard (void)
   fixture_clear (&f);
 }
 
+static void
+press_keys (const char *keysyms)
+{
+  g_autoptr (GError) error = NULL;
+  g_autoptr (GSubprocess) keys = g_subprocess_new (G_SUBPROCESS_FLAGS_NONE, &error, "python3", INJECT_PROGRAM, "--keys", keysyms, NULL);
+  gboolean done = FALSE;
+
+  g_assert_no_error (error);
+  g_subprocess_wait_async (keys, NULL, priel_test_inject_flag, &done);
+  while (!done)
+    g_main_context_iteration (NULL, TRUE);
+  g_assert_true (g_subprocess_get_successful (keys));
+  spin (300);
+}
+
+static void
+count_cb (guint *count)
+{
+  ++*count;
+}
+
+/* Enter sets the time in a dialog, if the app wants that: the default button, once, with the digits
+ * that were just typed. */
+static void
+test_enter_in_a_dialog (void)
+{
+  static const char *enters[] = { "0xff0d", "0xff8d" }; /* Return, KP_Enter */
+  GtkWidget         *window = adw_window_new ();
+  GtkWidget         *button = gtk_button_new_with_label ("Set Time");
+  GtkWidget         *box = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
+  PrielTimePicker   *picker = PRIEL_TIME_PICKER (priel_time_picker_new ());
+  AdwDialog         *dialog = adw_dialog_new ();
+  guint              clicked = 0;
+
+  gtk_window_set_default_size (GTK_WINDOW (window), 360, 700);
+  adw_window_set_content (ADW_WINDOW (window), gtk_button_new_with_label ("Time"));
+  gtk_window_present (GTK_WINDOW (window));
+  gtk_box_append (GTK_BOX (box), GTK_WIDGET (picker));
+  gtk_box_append (GTK_BOX (box), button);
+  g_signal_connect_swapped (button, "clicked", G_CALLBACK (count_cb), &clicked);
+  adw_dialog_set_child (dialog, box);
+  adw_dialog_set_default_widget (dialog, button);
+  adw_dialog_set_focus (dialog, GTK_WIDGET (picker));
+  adw_dialog_present (dialog, window);
+  spin (700);
+
+  /* Not by itself: the app may have more in its dialog than the time. */
+  press_keys ("0x30+0x37");
+  press_keys ("0x33+0x30+0xff0d");
+  g_assert_cmpint (priel_time_picker_get_seconds (picker), ==, AT (7, 30, 0));
+  g_assert_cmpuint (clicked, ==, 0);
+
+  g_object_set (picker, "activates-default", TRUE, NULL);
+  for (guint i = 0; i < G_N_ELEMENTS (enters); i++) {
+    press_keys (enters[i]);
+    g_assert_cmpuint (clicked, ==, i + 1);
+  }
+  /* A focused AM is a button of its own and has its own Enter. */
+  priel_time_picker_set_twelve_hour (picker, TRUE);
+  priel_time_picker_set_seconds (picker, AT (19, 30, 0));
+  spin (100);
+  g_assert_true (gtk_widget_child_focus (priel_time_picker_get_half (picker), GTK_DIR_TAB_FORWARD));
+  press_keys ("0xff52+0xff0d");
+  g_assert_cmpint (priel_time_picker_get_seconds (picker), ==, AT (7, 30, 0));
+  g_assert_cmpuint (clicked, ==, G_N_ELEMENTS (enters));
+  gtk_widget_grab_focus (GTK_WIDGET (picker));
+
+  /* With Ctrl it is somebody else's. */
+  press_keys ("0xffe3+0xff0d");
+  g_assert_cmpuint (clicked, ==, G_N_ELEMENTS (enters));
+  gtk_window_destroy (GTK_WINDOW (window));
+  spin (100);
+}
+
 /* Held at the end, an arrow says so once and not twenty times a second. */
 static void
 test_arrow_at_the_end (void)
@@ -510,6 +584,7 @@ main (int   argc,
   g_test_add_func ("/time-picker-touch/arrows", test_arrows);
   g_test_add_func ("/time-picker-touch/flick-past-the-end", test_flick_past_the_end);
   g_test_add_func ("/time-picker-touch/hardware-keyboard", test_hardware_keyboard);
+  g_test_add_func ("/time-picker-touch/enter-in-a-dialog", test_enter_in_a_dialog);
   g_test_add_func ("/time-picker-touch/arrow-at-the-end", test_arrow_at_the_end);
   g_test_add_func ("/time-picker-touch/reduced-motion", test_reduced_motion);
   g_test_add_func ("/time-picker-touch/set-during-a-roll", test_set_during_a_roll);
