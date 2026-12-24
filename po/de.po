@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 06:58+0100\n"
+"POT-Creation-Date: 2026-12-24 19:09+0100\n"
 "PO-Revision-Date: 2026-11-26 19:43+0100\n"
 "Last-Translator: Pascal Garber\n"
 "Language-Team: German\n"
@@ -493,7 +493,7 @@ msgstr "Posteingang"
 
 #: demo/apps/demo-messages.c:1317 demo/apps/demo-settings.c:272
 #: demo/apps/demo-settings.c:284 demo/apps/demo-settings.c:550
-#: demo/demo-contacts.c:1078
+#: demo/demo-contacts.c:1093
 msgid "_Cancel"
 msgstr "A_bbrechen"
 
@@ -693,8 +693,8 @@ msgid "Alarms always ring"
 msgstr "Wecker klingeln immer"
 
 #. The header bar: the title and, in selection mode, the count.
-#: demo/apps/demo-settings.c:523 demo/demo-apps.c:27 demo/demo-contacts.c:729
-#: demo/demo-contacts.c:984 demo/demo-contacts.c:1062
+#: demo/apps/demo-settings.c:523 demo/demo-apps.c:27 demo/demo-contacts.c:730
+#: demo/demo-contacts.c:999 demo/demo-contacts.c:1077
 msgid "Contacts"
 msgstr "Kontakte"
 
@@ -1054,7 +1054,7 @@ msgstr "Fotos"
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: demo/apps/demo-photos.c:1027 demo/demo-contacts.c:1083
+#: demo/apps/demo-photos.c:1027 demo/demo-contacts.c:1098
 msgid "Delete"
 msgstr "Löschen"
 
@@ -1066,15 +1066,15 @@ msgstr "Keine Ergebnisse gefunden"
 msgid "Search places"
 msgstr "Orte suchen"
 
-#: demo/apps/demo-places.c:99 demo/apps/demo-places.c:108 demo/demo-apps.c:45
+#: demo/apps/demo-places.c:103 demo/apps/demo-places.c:112 demo/demo-apps.c:45
 msgid "Places"
 msgstr "Orte"
 
-#: demo/apps/demo-places.c:102
+#: demo/apps/demo-places.c:106
 msgid "Choose Place"
 msgstr "Ort wählen"
 
-#: demo/apps/demo-places.c:115
+#: demo/apps/demo-places.c:119
 msgid "Open the places at the top, type something, then make the window wider"
 msgstr ""
 "Öffnen Sie oben die Orte, tippen Sie etwas ein und machen Sie dann das "
@@ -1194,52 +1194,60 @@ msgstr "Aus den _Favoriten entfernen"
 msgid "Add to _Favourites"
 msgstr "Zu den _Favoriten hinzufügen"
 
-#: demo/demo-contacts.c:943 demo/priel-demo-window.ui:8
+#: demo/demo-contacts.c:728
+msgid "Jump to Another Letter"
+msgstr "Zu einem anderen Buchstaben springen"
+
+#: demo/demo-contacts.c:956
+msgid "_Jump to Letter…"
+msgstr "Zu Buchstabe _springen …"
+
+#: demo/demo-contacts.c:957 demo/priel-demo-window.ui:8
 msgid "_Record Measurements"
 msgstr "_Messung aufzeichnen"
 
-#: demo/demo-contacts.c:944 demo/priel-demo-window.ui:12
+#: demo/demo-contacts.c:958 demo/priel-demo-window.ui:12
 msgid "_Inspector"
 msgstr "I_nspektor"
 
-#: demo/demo-contacts.c:945 demo/priel-demo-window.ui:16
+#: demo/demo-contacts.c:959 demo/priel-demo-window.ui:16
 msgid "A_daptive Preview"
 msgstr "A_daptive Vorschau"
 
-#: demo/demo-contacts.c:946 demo/demo-home.c:38 demo/priel-demo-window.ui:22
+#: demo/demo-contacts.c:960 demo/demo-home.c:38 demo/priel-demo-window.ui:22
 msgid "_Preferences"
 msgstr "_Einstellungen"
 
-#: demo/demo-contacts.c:947 demo/demo-home.c:39 demo/priel-demo-window.ui:26
+#: demo/demo-contacts.c:961 demo/demo-home.c:39 demo/priel-demo-window.ui:26
 msgid "_Keyboard Shortcuts"
 msgstr "_Tastenkürzel"
 
-#: demo/demo-contacts.c:948 demo/demo-home.c:40 demo/priel-demo-window.ui:30
+#: demo/demo-contacts.c:962 demo/demo-home.c:40 demo/priel-demo-window.ui:30
 msgid "_About Priel Demo"
 msgstr "_Info zu Priel Demo"
 
-#: demo/demo-contacts.c:1028
+#: demo/demo-contacts.c:1043
 msgid "All"
 msgstr "Alle"
 
-#: demo/demo-contacts.c:1029
+#: demo/demo-contacts.c:1044
 msgid "Favourites"
 msgstr "Favoriten"
 
-#: demo/demo-contacts.c:1030
+#: demo/demo-contacts.c:1045
 msgid "Recent"
 msgstr "Anrufe"
 
-#: demo/demo-contacts.c:1092 demo/demo-home.c:63 demo/main.c:92
+#: demo/demo-contacts.c:1107 demo/demo-home.c:63 demo/main.c:92
 #: demo/priel-demo-window.ui:72
 msgid "Main Menu"
 msgstr "Hauptmenü"
 
-#: demo/demo-contacts.c:1097
+#: demo/demo-contacts.c:1112
 msgid "Search"
 msgstr "Suchen"
 
-#: demo/demo-contacts.c:1102
+#: demo/demo-contacts.c:1117
 msgid "Search contacts"
 msgstr "Kontakte suchen"
 
@@ -1613,7 +1621,7 @@ msgstr "Dieses Blatt ziehen"
 msgid "Pull it down or flick it away"
 msgstr "Nach unten ziehen oder wegschnippen"
 
-#: src/priel-adaptive-pane.c:1087 src/priel-adaptive-pane.c:1088
+#: src/priel-adaptive-pane.c:1132 src/priel-adaptive-pane.c:1133
 #: src/priel-media-viewer.c:2518
 msgid "Close"
 msgstr "Schließen"
@@ -1652,6 +1660,11 @@ msgstr "Menü"
 #: src/priel-refresh-view.c:235 src/priel-refresh-view.c:1000
 msgid "Refreshing"
 msgstr "Wird aktualisiert"
+
+#. Translators: the title above the letters of a long list. Choose one, and the list goes there.
+#: src/priel-section-sheet.c:401
+msgid "Jump To"
+msgstr "Springen zu"
 
 #. Translators: Read by screen readers when a list enters selection mode. %u is the number of selected items and can be 0
 #: src/priel-selection-gesture.c:411

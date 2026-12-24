@@ -719,14 +719,15 @@ header_setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
                  GtkListHeader                    *header,
                  gpointer user_data                G_GNUC_UNUSED)
 {
-  GtkWidget *label = gtk_label_new (NULL);
+  GtkWidget *button = gtk_button_new_with_label ("");
 
-  gtk_label_set_xalign (GTK_LABEL (label), 0);
-  gtk_widget_add_css_class (label, "heading");
-  gtk_widget_add_css_class (label, "section");
-  gtk_widget_set_margin_start (label, 12);
-  gtk_widget_set_margin_top (label, 6);
-  gtk_list_header_set_child (header, demo_large_title_header_new (_ ("Contacts"), label));
+  /* The letter opens the sheet with all of them. Its text stands where the rows' does. */
+  gtk_widget_set_halign (button, GTK_ALIGN_START);
+  gtk_widget_add_css_class (button, "flat");
+  gtk_widget_add_css_class (button, "section");
+  gtk_widget_set_tooltip_text (button, _ ("Jump to Another Letter"));
+  gtk_actionable_set_action_name (GTK_ACTIONABLE (button), "contacts.jump");
+  gtk_list_header_set_child (header, demo_large_title_header_new (_ ("Contacts"), button));
 }
 
 static void
@@ -737,7 +738,7 @@ header_bind_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   DemoContact *contact = DEMO_CONTACT (gtk_list_header_get_item (header));
   GtkWidget   *box = gtk_list_header_get_child (header);
 
-  gtk_label_set_text (GTK_LABEL (g_object_get_data (G_OBJECT (box), "heading")), demo_contact_get_initial (contact));
+  gtk_button_set_label (GTK_BUTTON (g_object_get_data (G_OBJECT (box), "heading")), demo_contact_get_initial (contact));
   demo_large_title_header_bind (self->large_title, header);
 }
 
@@ -909,6 +910,18 @@ letter_changed_cb (DemoIndexStrip *strip G_GNUC_UNUSED,
 }
 
 static void
+jump_cb (GSimpleAction *action G_GNUC_UNUSED,
+         GVariant *parameter   G_GNUC_UNUSED,
+         gpointer              data)
+{
+  DemoContacts  *self = data;
+  GtkExpression *letter = gtk_property_expression_new (DEMO_TYPE_CONTACT, NULL, "initial");
+
+  adw_view_stack_set_visible_child_name (self->stack, "all");
+  adw_dialog_present (priel_section_sheet_new (PRIEL_PINNED_HEADER (self->pinned), letter), GTK_WIDGET (self));
+}
+
+static void
 visible_page_cb (DemoContacts *self)
 {
   demo_large_title_set_enabled (self->large_title,
@@ -940,6 +953,7 @@ build_primary_menu (void)
   GMenu *first = g_menu_new ();
   GMenu *second = g_menu_new ();
 
+  g_menu_append (first, _ ("_Jump to Letter…"), "contacts.jump");
   g_menu_append (first, _ ("_Record Measurements"), "win.probe");
   g_menu_append (first, _ ("_Inspector"), "app.inspector");
   g_menu_append (first, _ ("A_daptive Preview"), "window.adaptive-preview");
@@ -959,6 +973,7 @@ demo_contacts_init (DemoContacts *self)
 {
   static const GActionEntry entries[] = {
     { .name = "undo", .activate = undo_cb },
+    { .name = "jump", .activate = jump_cb },
     { .name = "toast", .parameter_type = "s", .activate = toast_cb },
     { .name = "call", .parameter_type = "s", .activate = swiped_cb },
     { .name = "delete", .parameter_type = "s", .activate = swiped_cb },

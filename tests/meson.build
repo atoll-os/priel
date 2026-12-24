@@ -1204,6 +1204,18 @@ test('menu-sheet',
   is_parallel: false,
 )
 
+# PrielSectionSheet: its keys, and where a choice takes the list and the focus.
+test('section-sheet',
+  executable('test-section-sheet',
+    'section-sheet.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
 # PrielMenuSheet and assistive technology.
 test('a11y menu-sheet',
   executable('test-a11y-menu-sheet',

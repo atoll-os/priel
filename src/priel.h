@@ -19,6 +19,7 @@
 #include "priel-pinned-header.h"
 #include "priel-refresh-view.h"
 #include "priel-scroll-view.h"
+#include "priel-section-sheet.h"
 #include "priel-selection-check.h"
 #include "priel-selection-gesture.h"
 #include "priel-swipe-action.h"
