@@ -77,7 +77,7 @@ sheet later does not run it.
 | width | 360 px, the about dialog's |
 | lists apart | 12 px. `AdwPreferencesPage` has 24 px between its groups, which are topics with headings; the sections of a menu are one topic |
 | margins | 12 px at the sides and 24 px below, `AdwPreferencesPage`'s; 6 px above, since the header bar has its own padding |
-| height | that of the page that is shown, also when it changes, up to the sheet's limit, then it scrolls. `follows-content-size`, as in the pane ([adaptive-pane.md](adaptive-pane.md), "Geometry") |
+| height | that of the page that is shown, also when it changes, up to the sheet's limit, then it scrolls. It glides there while the page slides in, as in the pane ([adaptive-pane.md](adaptive-pane.md), "Geometry") |
 
 ## Focus and keys
 

@@ -406,6 +406,134 @@ test_height (void)
   fixture_done (&f);
 }
 
+/* What is seen of the sheet. The page in it keeps the larger height until the change is over. */
+static int
+seen_height (Fixture *f)
+{
+  return gtk_widget_get_height (gtk_widget_get_parent (GTK_WIDGET (priel_menu_sheet_get_navigation_view (PRIEL_MENU_SHEET (f->sheet)))));
+}
+
+typedef struct
+{
+  int      last;
+  int      largest; /* the largest step from one frame to the next */
+  int      frames;  /* that changed the height */
+  int      back;    /* that changed it the other way */
+  int      sign;
+  Fixture *f;
+} Watch;
+
+static gboolean
+watch_cb (GtkWidget *widget G_GNUC_UNUSED, GdkFrameClock *clock G_GNUC_UNUSED, gpointer data)
+{
+  Watch *w = data;
+  int    step = seen_height (w->f) - w->last;
+
+  w->last += step;
+  if (step) {
+    w->frames++;
+    w->back += step * w->sign < 0;
+    w->largest = MAX (w->largest, ABS (step));
+  }
+  return G_SOURCE_CONTINUE;
+}
+
+/* Watches the height for MS after a change that goes SIGN, up or down. */
+static Watch
+watch (Fixture *f, int sign, guint ms)
+{
+  Watch w = { .last = seen_height (f), .sign = sign, .f = f };
+  guint id = gtk_widget_add_tick_callback (f->window, watch_cb, &w, NULL);
+
+  spin (ms);
+  gtk_widget_remove_tick_callback (f->window, id);
+  return w;
+}
+
+/* A page of another height: the sheet glides there while the page slides in, both ways. */
+static void
+test_height_glides (void)
+{
+  Fixture f;
+  g_autoptr (GMenu) more = g_menu_new ();
+  AdwNavigationView *view;
+  Watch              w;
+  int                full, small, capped;
+
+  fixture_init (&f);
+  add_item (more, "About", "win.about", NULL, NULL);
+  g_menu_append_submenu (f.menu, "More", G_MENU_MODEL (more));
+  for (int i = 0; i < 7; i++)
+    add_item (f.menu, "About", "win.about", NULL, NULL);
+  fixture_open (&f);
+  view = priel_menu_sheet_get_navigation_view (PRIEL_MENU_SHEET (f.sheet));
+  full = height_of (&f);
+
+  activate (row_named (&f, "More"));
+  w = watch (&f, -1, 700);
+  small = height_of (&f);
+  g_test_message ("%d to %d: %d frames, largest step %d, %d back", full, small, w.frames, w.largest, w.back);
+  g_assert_cmpint (small, <, full - 300);
+  g_assert_cmpint (w.back, ==, 0);
+  g_assert_cmpint (w.frames, >=, 5);
+  g_assert_cmpint (w.largest, <, (full - small) / 2);
+
+  adw_navigation_view_pop (view);
+  w = watch (&f, 1, 700);
+  g_test_message ("%d to %d: %d frames, largest step %d, %d back", small, height_of (&f), w.frames, w.largest, w.back);
+  g_assert_cmpint (height_of (&f), ==, full);
+  g_assert_cmpint (w.back, ==, 0);
+  g_assert_cmpint (w.frames, >=, 5);
+  g_assert_cmpint (w.largest, <, (full - small) / 2);
+
+  /* Back again on the way: it turns around where it is. */
+  activate (row_named (&f, "More"));
+  spin (60);
+  g_assert_cmpint (seen_height (&f), <, full);
+  g_assert_cmpint (seen_height (&f), >, small);
+  adw_navigation_view_pop (view);
+  w = watch (&f, 1, 700);
+  g_test_message ("turned around: %d frames, largest step %d", w.frames, w.largest);
+  g_assert_cmpint (seen_height (&f), ==, full);
+  g_assert_cmpint (w.largest, <, (full - small) / 2);
+
+  /* A sheet as high as the window allows, with room for a page that is smaller. */
+  gtk_window_set_default_size (GTK_WINDOW (f.window), 360, 400);
+  spin (400);
+  capped = seen_height (&f);
+  g_assert_cmpint (capped, <, full);
+  add_item (f.menu, "About", "win.about", NULL, NULL);
+  w = watch (&f, 1, 300);
+  g_assert_cmpint (w.frames, ==, 0);
+  g_assert_cmpint (height_of (&f), ==, capped);
+  g_menu_remove (f.menu, 8);
+  w = watch (&f, 1, 300);
+  g_assert_cmpint (w.frames, ==, 0);
+  activate (row_named (&f, "More"));
+  w = watch (&f, -1, 700);
+  g_assert_cmpint (w.back, ==, 0);
+  g_assert_cmpint (w.largest, <, (capped - small) * 2 / 3);
+  g_assert_cmpint (seen_height (&f), ==, small);
+  adw_navigation_view_pop (view);
+  spin (700);
+  g_assert_cmpint (height_of (&f), ==, capped);
+  gtk_window_set_default_size (GTK_WINDOW (f.window), 360, 740);
+  spin (400);
+  g_assert_cmpint (height_of (&f), ==, full);
+
+  /* Without animations it is there at once. */
+  g_object_set (gtk_widget_get_settings (f.window), "gtk-enable-animations", FALSE, NULL);
+  activate (row_named (&f, "More"));
+  w = watch (&f, -1, 200);
+  g_assert_cmpint (height_of (&f), ==, small);
+  g_assert_cmpint (w.frames, ==, 1);
+  g_object_set (gtk_widget_get_settings (f.window), "gtk-enable-animations", TRUE, NULL);
+
+  adw_dialog_close (f.sheet);
+  spin (400);
+  fixture_done (&f);
+}
+
 /* A label is text and never markup. GTK's warning about a bad entity would end the test. */
 static void
 test_markup_in_labels (void)
@@ -555,6 +683,7 @@ main (int   argc,
   g_test_add_func ("/menu-sheet/custom-child", test_custom_child);
   g_test_add_func ("/menu-sheet/markup-in-labels", test_markup_in_labels);
   g_test_add_func ("/menu-sheet/height", test_height);
+  g_test_add_func ("/menu-sheet/height-glides", test_height_glides);
 #ifdef INJECT_PROGRAM
   g_test_add_func ("/menu-sheet/keys", test_keys);
 #endif

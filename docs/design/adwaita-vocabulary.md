@@ -11,6 +11,7 @@ uses it, never in the spec alone.
 | Use | Params | Notes |
 |---|---|---|
 | Navigation (`adw-navigation-view.c`) | 1, 1, 1000 | critically damped. `clamp` is TRUE when popping and on a cancelled push: libadwaita clamps wherever an overshoot would show something that is not there |
+| Height of a sheet or dialog that changes (`priel-dialog-size.c`) | 1, 1, 1000 | the navigation spring again, clamped, so that the height arrives with the page. Animated in pixels with epsilon 0.5 |
 | Carousel, overlay split view | 1, 0.5, 500 | same dynamics; carousel clamps |
 | Bottom sheet (`adw-bottom-sheet.c`) | 0.8, 1, 400 | damping 1.0 under reduced motion, epsilon 0.0001 |
 | Floating sheet (dialogs) | 0.62, 1, 500 | private to dialogs, not for Priel |
