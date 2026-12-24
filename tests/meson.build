@@ -1164,3 +1164,28 @@ test('a11y time-picker',
   timeout: 300,
   is_parallel: false,
 )
+
+# PrielMenuSheet: what a menu becomes, and when its actions run.
+test('menu-sheet',
+  executable('test-menu-sheet',
+    'menu-sheet.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+    c_args: have_inject ? [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ] : [],
+  ),
+  suite: 'display',
+  timeout: 300,
+  is_parallel: false,
+)
+
+# PrielMenuSheet and assistive technology.
+test('a11y menu-sheet',
+  executable('test-a11y-menu-sheet',
+    'a11y-menu-sheet.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+  ),
+  suite: 'a11y',
+  timeout: 300,
+  is_parallel: false,
+)
