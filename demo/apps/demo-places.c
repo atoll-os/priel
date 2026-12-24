@@ -14,6 +14,7 @@ struct _DemoPlaces
 
   PrielAdaptivePane *pane;
   GtkWidget         *search;
+  GtkWidget         *scrolled;
   GtkWidget         *list;
   GtkWidget         *status;
 };
@@ -58,7 +59,6 @@ create_content (DemoPlaces *self)
 {
   GtkWidget *box = g_object_new (GTK_TYPE_BOX, "orientation", GTK_ORIENTATION_VERTICAL, "spacing", 12,
                                  "margin-start", 6, "margin-end", 6, "margin-top", 6, "margin-bottom", 6, NULL);
-  GtkWidget *scrolled = gtk_scrolled_window_new ();
   GtkWidget *empty = gtk_label_new (_ ("No Results Found"));
 
   self->search = gtk_search_entry_new ();
@@ -79,10 +79,14 @@ create_content (DemoPlaces *self)
   g_signal_connect_swapped (self->list, "row-activated", G_CALLBACK (chosen_cb), self);
   g_signal_connect_swapped (self->search, "search-changed", G_CALLBACK (gtk_list_box_invalidate_filter), self->list);
 
-  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scrolled), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scrolled), self->list);
-  gtk_widget_set_size_request (scrolled, 280, 320);
-  gtk_box_append (GTK_BOX (box), scrolled);
+  /* As high as the list, so that a sheet shows all of it if the window allows. */
+  self->scrolled = gtk_scrolled_window_new ();
+  gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (self->scrolled), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height (GTK_SCROLLED_WINDOW (self->scrolled), TRUE);
+  gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (self->scrolled), self->list);
+  gtk_widget_set_size_request (self->scrolled, 280, -1);
+  gtk_widget_set_vexpand (self->scrolled, TRUE);
+  gtk_box_append (GTK_BOX (box), self->scrolled);
   return box;
 }
 
@@ -120,6 +124,13 @@ demo_places_init (DemoPlaces *self)
   g_value_init (&value, PRIEL_TYPE_ADAPTIVE_PANE_PRESENTATION);
   g_value_set_enum (&value, PRIEL_ADAPTIVE_PANE_PRESENTATION_POPOVER);
   adw_breakpoint_add_setter (wide, G_OBJECT (self->pane), "presentation", &value);
+  g_value_unset (&value);
+
+  /* A popover stays the same size while a person searches. */
+  g_value_init (&value, G_TYPE_INT);
+  g_value_set_int (&value, 320);
+  adw_breakpoint_add_setter (wide, G_OBJECT (self->scrolled), "min-content-height", &value);
+  adw_breakpoint_add_setter (wide, G_OBJECT (self->scrolled), "max-content-height", &value);
   g_value_unset (&value);
 
   /* A phone begins with the list, or its keyboard would cover it. Beside a real keyboard the search is
