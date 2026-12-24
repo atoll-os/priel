@@ -1,6 +1,6 @@
 {
   "name": "@atoll-os/priel-linux-arm64",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "linux-arm64 prebuilt libpriel and GObject-Introspection typelib for @atoll-os/priel. Installed automatically on linux/arm64 as an optionalDependency of that package and skipped everywhere else. Contains no JavaScript.",
   "os": [
     "linux"
