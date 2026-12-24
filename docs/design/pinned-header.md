@@ -399,7 +399,19 @@ G_DECLARE_FINAL_TYPE (PrielPinnedHeader, priel_pinned_header, PRIEL, PINNED_HEAD
 PRIEL_API GtkWidget   *priel_pinned_header_new       (void);
 PRIEL_API GtkListView *priel_pinned_header_get_child (PrielPinnedHeader *self);
 PRIEL_API void         priel_pinned_header_set_child (PrielPinnedHeader *self, GtkListView *child);
+
+PRIEL_API void         priel_pinned_header_scroll_to_section (PrielPinnedHeader *self, guint position);
 ```
+
+**`scroll_to_section`** (#42) goes to the section that an item is in and puts its header at the top.
+`gtk_list_view_scroll_to ()` scrolls only as far as it has to, so apps with a letter index measured
+for several frames where the header had ended up. The wrapper knows it in the same allocation. *Measured*
+with 16 sections and rows of 34 to 124 px, 57 jumps in a scrolled window and in the scroll view: the header is
+at 0 px in the next frame and 120 ms later, or the list is at its end. It jumps, as the list view's own
+function does, and moves neither the focus nor the selection.
+
+**Between the scroller and the wrapper** another `GtkScrollable` may stand, such as `AdwClampScrollable`
+for a list that stays narrow in a wide window (Calls, #42).
 
 In a `.ui` file a `<child>` is the list, as for the scroll view (`src/priel-scroll-view.c:1349`):
 

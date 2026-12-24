@@ -26,11 +26,4 @@ gboolean priel_pinned_header_get_pinned (PrielPinnedHeader *self,
  * that belongs to the content and not to the viewport the strip holds its place against. */
 double priel_pinned_header_get_carry (PrielPinnedHeader *self);
 
-/* Scrolls the list so that the section whose first row is POSITION has its header at the top, also
- * from the start. A call of its own because the list anchors on its first row when it is allocated
- * at the start and the wrapper puts it back (that is how the first header stays in view); a jump
- * the app asks for is not that anchoring, so for this one allocation the wrapper lets it be. */
-void priel_pinned_header_scroll_to (PrielPinnedHeader *self,
-                                    guint              position);
-
 G_END_DECLS

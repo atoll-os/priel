@@ -910,17 +910,39 @@ priel_pinned_header_get_pinned (PrielPinnedHeader *self,
   return self->pinned;
 }
 
+/**
+ * priel_pinned_header_scroll_to_section:
+ * @self: a pinned header
+ * @position: the position of an item in the list's model
+ *
+ * Scrolls to the section that @position is in, with the section's header at the top.
+ *
+ * [method@Gtk.ListView.scroll_to] scrolls only as far as it has to, so a row can end up at the lower
+ * edge or under the pinned header. After this call the header is at the top in the next frame, however
+ * far away the section is, unless the list ends before. The focus and the selection stay.
+ *
+ * A position behind the end of the model does nothing.
+ */
 void
-priel_pinned_header_scroll_to (PrielPinnedHeader *self,
-                               guint              position)
+priel_pinned_header_scroll_to_section (PrielPinnedHeader *self,
+                                       guint              position)
 {
+  GtkSelectionModel *model;
+  guint              start = 0, end;
+
   g_return_if_fail (PRIEL_IS_PINNED_HEADER (self));
 
-  if (!self->child)
+  model = self->child ? gtk_list_view_get_model (self->child) : NULL;
+  if (!model || position >= g_list_model_get_n_items (G_LIST_MODEL (model)))
     return;
+  if (GTK_IS_SECTION_MODEL (model))
+    gtk_section_model_get_section (GTK_SECTION_MODEL (model), position, &start, &end);
+
+  /* The list anchors on its first row when it is allocated at the start, and the wrapper puts it back.
+   * A jump is not that anchoring, so for one allocation the wrapper lets it be. */
   self->jumping = TRUE;
-  self->jump_to = position;
-  gtk_list_view_scroll_to (self->child, position, GTK_LIST_SCROLL_NONE, NULL);
+  self->jump_to = start;
+  gtk_list_view_scroll_to (self->child, start, GTK_LIST_SCROLL_NONE, NULL);
   gtk_widget_queue_allocate (GTK_WIDGET (self));
 }
 

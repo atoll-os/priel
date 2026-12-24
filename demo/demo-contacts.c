@@ -905,7 +905,7 @@ letter_changed_cb (DemoIndexStrip *strip G_GNUC_UNUSED,
   if (position < 0)
     return;
   priel_scroll_view_stop (PRIEL_SCROLL_VIEW (self->scrollers[KIND_ALL]));
-  priel_pinned_header_scroll_to (PRIEL_PINNED_HEADER (self->pinned), (guint) position);
+  priel_pinned_header_scroll_to_section (PRIEL_PINNED_HEADER (self->pinned), (guint) position);
 }
 
 static void

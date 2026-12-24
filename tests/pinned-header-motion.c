@@ -551,6 +551,75 @@ test_copy_stays_mapped (void)
   pin_fixture_finish (&f);
 }
 
+/* Rows of 34 to 124 px that the list view cannot know before it has shown them. */
+static void
+uneven_bind (GtkSignalListItemFactory *f G_GNUC_UNUSED, GtkListItem *item, gpointer d G_GNUC_UNUSED)
+{
+  gtk_widget_set_size_request (gtk_list_item_get_child (item), -1, 34 + gtk_list_item_get_position (item) * 7 % 4 * 30);
+}
+
+/* Where the header with LABEL is, or G_MAXINT if it is not shown. */
+static int
+header_top (PinFixture *f, const char *label)
+{
+  for (GtkWidget *t = gtk_widget_get_first_child (GTK_WIDGET (f->list)); t; t = gtk_widget_get_next_sibling (t)) {
+    GtkWidget      *header = gtk_widget_get_first_child (t);
+    graphene_rect_t b;
+
+    if (GTK_IS_LABEL (header) && g_str_equal (gtk_label_get_label (GTK_LABEL (header)), label) &&
+        gtk_widget_get_child_visible (t) && gtk_widget_compute_bounds (t, GTK_WIDGET (f->wrapper), &b))
+      return (int) lroundf (b.origin.y);
+  }
+  return G_MAXINT;
+}
+
+/* To any section from anywhere, by its first row, its last or one between: its header is at the top in
+ * the next frame and stays there, unless the list ends before. */
+static void
+test_scroll_to_section (gconstpointer data)
+{
+  static const guint sizes[] = { 3, 1, 12, 2, 1, 1, 30, 5, 2, 9, 1, 4, 17, 2, 6, 8 };
+  static const guint order[] = { 6, 2, 12, 0, 9, 10, 5, 4, 15, 1, 13, 12, 3, 14, 0, 7, 6, 8, 11 };
+  PinFixture         f;
+  guint              wrong = 0;
+
+  pin_use_scroll_view = GPOINTER_TO_INT (data);
+  pin_fixture_init (&f, sizes, G_N_ELEMENTS (sizes), "rich-list");
+  g_signal_connect (gtk_list_view_get_factory (f.list), "bind", G_CALLBACK (uneven_bind), NULL);
+
+  for (guint i = 0; i < 3 * G_N_ELEMENTS (order); i++) {
+    guint            section = order[i % G_N_ELEMENTS (order)], start = 0, in = 0;
+    g_autofree char *label = g_strdup_printf ("Section %c", 'A' + section);
+    double           end;
+    int              soon, later;
+
+    for (guint k = 0; k < section; k++)
+      start += sizes[k];
+    in = i % 3 == 0 ? 0 : i % 3 == 1 ? sizes[section] - 1
+                                     : sizes[section] / 2;
+    priel_pinned_header_scroll_to_section (f.wrapper, start + in);
+    pin_spin (40);
+    soon = header_top (&f, label);
+    pin_spin (120);
+    later = header_top (&f, label);
+    end = gtk_adjustment_get_upper (f.adj) - gtk_adjustment_get_page_size (f.adj);
+    if ((soon != 0 || later != 0) && !(soon == later && later > 0 && later < 294 && gtk_adjustment_get_value (f.adj) >= end - 1)) {
+      g_test_message ("%s by row %u: at %d, then %d, value %f of %f", label, in, soon, later, gtk_adjustment_get_value (f.adj), end);
+      wrong++;
+    }
+  }
+  g_assert_cmpuint (wrong, ==, 0);
+
+  /* Behind the end there is nothing to go to. */
+  priel_pinned_header_scroll_to_section (f.wrapper, 0);
+  pin_spin (40);
+  priel_pinned_header_scroll_to_section (f.wrapper, g_list_model_get_n_items (G_LIST_MODEL (f.model)));
+  pin_spin (40);
+  g_assert_cmpint (header_top (&f, "Section A"), ==, 0);
+  pin_fixture_finish (&f);
+  pin_use_scroll_view = FALSE;
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -579,6 +648,8 @@ main (int argc, char *argv[])
   g_test_add_data_func ("/pinned-header-motion/home/tall-header", GINT_TO_POINTER (1), test_home);
   g_test_add_func ("/pinned-header-motion/home/shows-the-row", test_home_shows_the_row);
   g_test_add_func ("/pinned-header-motion/short-scroll-to", test_short_scroll_to);
+  g_test_add_data_func ("/pinned-header-motion/scroll-to-section/scrolled-window", GINT_TO_POINTER (0), test_scroll_to_section);
+  g_test_add_data_func ("/pinned-header-motion/scroll-to-section/scroll-view", GINT_TO_POINTER (1), test_scroll_to_section);
   g_test_add_func ("/pinned-header-motion/tall-first-header", test_tall_first_header);
   g_test_add_func ("/pinned-header-motion/copy-stays-mapped", test_copy_stays_mapped);
   return g_test_run ();
