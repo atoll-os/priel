@@ -279,6 +279,11 @@ radius, shadow and dimming.
   widget. Going into the dialog with the focus in the main child, `AdwDialog` moves it into the
   pane, because a modal pane must have it; the dialog's return target is then the widget in the
   main child. Going inline with the focus inside, it stays inside.
+- **The focus across a breakpoint** that leaves the pane where it is, as when a phone is turned (#40). An
+  `AdwBreakpointBin` hides its child for a frame. The window's gives the focus back to its own content; to an
+  open dialog it does not, and `AdwDialog` focuses its first control, the close button (*measured*). So the
+  pane gives the focus back when its toolbar view is mapped again in the same place within 3 frames, with
+  the cursor and the selection of an entry.
 - **Hiding before force-closing** is needed. *Measured:* a dialog that loses its child and is
   force-closed stays mapped for 60 to 120 ms and shows an empty card on the dimmed window; hidden
   first, it is unmapped at once and the window is plain on the next frame.
