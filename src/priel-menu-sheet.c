@@ -5,6 +5,8 @@
 
 #include "priel-menu-sheet-private.h"
 
+#include "priel-dialog-size-private.h"
+
 #define _(s) g_dgettext ("priel", s)
 
 /* docs/design/menu-sheet.md, "Geometry". */
@@ -449,7 +451,10 @@ create_row (PrielMenuSheet *self,
   }
 
   row = g_object_new (ADW_TYPE_ACTION_ROW, "accessible-role", roles[item->role], "activatable", TRUE,
-                      "use-markup", FALSE, "use-underline", TRUE, "title", label, NULL);
+                      "use-markup", FALSE, "use-underline", TRUE, NULL);
+  /* Not in the list above: the row's label hears about the properties of one call in reverse, and
+   * would read the title as markup. */
+  adw_preferences_row_set_title (ADW_PREFERENCES_ROW (row), label);
   g_object_set_data_full (G_OBJECT (row), "priel-menu-item", item, item_free);
 
   image = create_image (model, index);
@@ -507,6 +512,14 @@ append_list (Page       *page,
   return list;
 }
 
+/* Connected for the page and not for the sheet: the page that takes this one's place shows the same
+ * model, and is there before this one goes. */
+static void
+items_changed_cb (Page *page)
+{
+  queue_rebuild (page->sheet);
+}
+
 static void
 append_items (Page       *page,
               GMenuModel *model,
@@ -517,7 +530,7 @@ append_items (Page       *page,
   int        n_items = g_menu_model_get_n_items (model);
 
   g_ptr_array_add (page->models, g_object_ref (model));
-  g_signal_connect_swapped (model, "items-changed", G_CALLBACK (queue_rebuild), page->sheet);
+  g_signal_connect_swapped (model, "items-changed", G_CALLBACK (items_changed_cb), page);
 
   for (int i = 0; i < n_items; i++) {
     g_autoptr (GMenuModel) section = g_menu_model_get_item_link (model, i, G_MENU_LINK_SECTION);
@@ -548,7 +561,7 @@ static void
 forget_models (Page *page)
 {
   for (guint i = 0; i < page->models->len; i++)
-    g_signal_handlers_disconnect_by_data (g_ptr_array_index (page->models, i), page->sheet);
+    g_signal_handlers_disconnect_by_data (g_ptr_array_index (page->models, i), page);
   g_ptr_array_set_size (page->models, 0);
 }
 
@@ -891,8 +904,7 @@ priel_menu_sheet_init (PrielMenuSheet *self)
   adw_navigation_view_set_vhomogeneous (self->view, FALSE);
 
   adw_dialog_set_title (ADW_DIALOG (self), _ ("Menu"));
-  adw_dialog_set_content_width (ADW_DIALOG (self), CONTENT_WIDTH);
-  adw_dialog_set_child (ADW_DIALOG (self), GTK_WIDGET (self->view));
+  priel_dialog_fill (ADW_DIALOG (self), GTK_WIDGET (self->view), CONTENT_WIDTH, ADW_LENGTH_UNIT_PX);
   g_signal_connect (self, "notify::title", G_CALLBACK (title_changed_cb), NULL);
   show_menu (self);
 }

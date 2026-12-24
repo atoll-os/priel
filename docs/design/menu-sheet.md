@@ -38,6 +38,8 @@ phone has no keys to press them.
 | `custom` | the widget the app gave for that name with `priel_menu_sheet_set_custom_child ()`, as in `GtkPopoverMenu`. Without one there is no row |
 | `action-namespace` on a section or submenu | put before the action names inside it |
 
+- **A label is text,** never markup: "Safety & Rights" and "<b>" show as written. `GtkPopoverMenu` reads
+  an attribute `use-markup`; the sheet does not.
 - **`hidden-when`** is GTK's: `action-missing` hides a row without its action, `action-disabled` also
   one whose action is disabled. A submenu that names no action counts as one without its action.
 - **Disabled** actions, and actions nobody has, make the row insensitive, as in a popover menu.
@@ -72,10 +74,10 @@ sheet later does not run it.
 | Part | Value |
 |---|---|
 | row | an `AdwActionRow`, 50 px |
-| `content-width` | 360 px, the about dialog's |
+| width | 360 px, the about dialog's |
 | lists apart | 12 px. `AdwPreferencesPage` has 24 px between its groups, which are topics with headings; the sections of a menu are one topic |
 | margins | 12 px at the sides and 24 px below, `AdwPreferencesPage`'s; 6 px above, since the header bar has its own padding |
-| height | the content's, up to the sheet's limit, then it scrolls |
+| height | that of the page that is shown, also when it changes, up to the sheet's limit, then it scrolls. `follows-content-size`, as in the pane ([adaptive-pane.md](adaptive-pane.md), "Geometry") |
 
 ## Focus and keys
 

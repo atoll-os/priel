@@ -47,6 +47,7 @@ priel_sources = files(
   'priel-adaptive-pane.c',
   'priel-composer-bar.c',
   'priel-context-bin.c',
+  'priel-dialog-size.c',
   'priel-filter-chip.c',
   'priel-keyboard-inset.c',
   'priel-media-viewer.c',
