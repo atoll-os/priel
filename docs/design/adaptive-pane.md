@@ -132,7 +132,18 @@ than its window; the size class is still the window's, as in the TS hosts.
 - **The dialog has `follows-content-size`.** Without it `AdwDialog` measures the height once, when it
   gets its child, and a search that finds more than the list had scrolls in the old height (#37). With
   it `content-width` no longer counts and the dialog is as wide as its child would like to be, so the
-  child is a bin whose natural width is the 360 sp. As in every libadwaita sheet the change is a jump.
+  child is a bin whose natural width is the 360 sp.
+- **A new height is glided to,** on the navigation spring (1, 1, 1000), clamped, in the sheet and in the
+  dialog. libadwaita takes a new height at once, and after a page change only when the page is there. On
+  the 6T Pascal called that a jerk (2026-12-24, menu sheet, a submenu of one row). *Measured* headless, 515
+  to 130 px: 1 frame before, 16 frames now, the largest step 74 to 78 px.
+  - Of an `AdwNavigationView` the visible page counts, not the one that leaves, so page and height move
+    together.
+  - On the way the content has the larger of both heights and is cut off below. Nothing in it is
+    squeezed or shows a scrollbar for a moment.
+  - A change on the way turns around where it is, with its velocity.
+  - At once, without a way: the first height, another window width, reduced motion, animations off, and
+    a change that cannot be seen because the sheet is as high as the window allows.
 - **Height follows the content,** so the host's content scrolls itself: a `GtkScrolledWindow`
   with `propagate-natural-height`, as in the references. The pane adds no scrolled window.
 - **Minimum size.** With the pane open inline, the widget's minimum width is the main child's
