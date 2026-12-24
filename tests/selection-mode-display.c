@@ -55,9 +55,15 @@ spin (guint ms)
   priel_test_inject_spin (ms);
 }
 
+static guint    n_selected (Fixture *f);
+static gboolean active (Fixture *f);
+
 static void
 on_activated (Fixture *f)
 {
+  /* Seen once in a gate and in no rerun (docs/plan/v3/p99-gate-flakes.md, e): say who did it. */
+  g_test_message ("activated %.0f ms after the start, main loop depth %d, %u selected, mode %d", g_test_timer_elapsed () * 1000,
+                  g_main_depth (), n_selected (f), active (f));
   f->activations++;
 }
 
@@ -129,6 +135,7 @@ fixture_init (Fixture *f,
   g_autoptr (GSimpleActionGroup) group = g_simple_action_group_new ();
 
   memset (f, 0, sizeof *f);
+  g_test_timer_start ();
   f->view = view;
   f->kind = kind;
   g_object_set (gtk_settings_get_default (), "gtk-dnd-drag-threshold", 16, "gtk-enable-animations", TRUE, NULL);
