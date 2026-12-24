@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import Adw from "gi://Adw?version=1";
+import Gdk from "gi://Gdk?version=4.0";
 import Gio from "gi://Gio?version=2.0";
 import GObject from "gi://GObject?version=2.0";
 import Gtk from "gi://Gtk?version=4.0";
@@ -20,6 +21,11 @@ const chip = new Priel.FilterChip({ label: "Unread" });
 const pane = new Priel.AdaptivePane();
 if (!chip || !pane || chip.label !== "Unread" || pane.presentation !== Priel.AdaptivePanePresentation.SHEET)
     throw new Error("Priel.FilterChip or Priel.AdaptivePane did not construct");
+pane.presentation = Priel.AdaptivePanePresentation.POPOVER;
+pane.set_pointing_to(new Gdk.Rectangle({ x: 1, y: 2, width: 3, height: 4 }));
+const [pointing, rect] = pane.get_pointing_to();
+if (!pointing || rect.width !== 3)
+    throw new Error("Priel.AdaptivePane does not know what it points at");
 print("FilterChip and AdaptivePane construct");
 
 const time = new Priel.TimePicker({ mode: Priel.TimePickerMode.DURATION, seconds: 5400 });

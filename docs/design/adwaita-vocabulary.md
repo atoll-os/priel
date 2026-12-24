@@ -944,6 +944,18 @@ Read 2026-12-24, libadwaita `42f647ff`, GTK `d706775788`. No value was added.
   It is insensitive when the action is missing, disabled or takes another type of target.
 - `hidden-when`: `action-missing`, `action-disabled`, `macos-menubar` (`:101-103`, `:251-283`).
 
+## Popover with content (read for #21)
+
+Read 2026-12-24, GTK `d706775788`. No value was added.
+
+- `GtkPopover` with `autohide` moves the focus to its first control when it shows, and keeps Tab inside
+  (`gtkpopover.c:1124-1195`). Without a control and without a focus in the window it logs a critical
+  warning, from `gtk_widget_is_ancestor` with NULL (`:1149`). A focus on the popover itself avoids it.
+- `gtk_popover_popdown` focuses the popover's parent, a hidden popover does not (`:2445-2493`). Escape is
+  the first, a press outside the second.
+- `closed` comes at the end of hiding, however it was hidden (`:1197-1204`).
+- 8 px of padding in `popover > contents` (`widgets/_popovers.scss`).
+
 ## Additions (Priel's own values)
 
 Adwaita has no answer for some phone motion and feedback. Since 2026-11-30 Priel may add a value

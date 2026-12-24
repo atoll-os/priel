@@ -15,5 +15,6 @@ G_BEGIN_DECLS
 GtkWidget *priel_adaptive_pane_get_toolbar (PrielAdaptivePane *self);
 GtkWidget *priel_adaptive_pane_get_close_button (PrielAdaptivePane *self);
 AdwDialog *priel_adaptive_pane_get_dialog (PrielAdaptivePane *self);
+GtkWidget *priel_adaptive_pane_get_popover (PrielAdaptivePane *self);
 
 G_END_DECLS

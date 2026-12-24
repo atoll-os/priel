@@ -9,6 +9,7 @@ demo/apps/demo-messages.c
 demo/apps/demo-settings.c
 demo/data/demo-data.c
 demo/apps/demo-photos.c
+demo/apps/demo-places.c
 demo/demo-apps.c
 demo/demo-contact.c
 demo/demo-contacts.c

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: priel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 00:48+0100\n"
+"POT-Creation-Date: 2026-12-24 01:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: demo/apps/demo-adaptive-pane.c:69 demo/demo-apps.c:40
+#: demo/apps/demo-adaptive-pane.c:69 demo/demo-apps.c:41
 msgid "Adaptive pane"
 msgstr ""
 
@@ -190,7 +190,7 @@ msgid "Stopwatch"
 msgstr ""
 
 #: demo/apps/demo-clock.c:951 demo/apps/demo-clock.c:969
-#: demo/apps/demo-settings.c:522 demo/demo-apps.c:28
+#: demo/apps/demo-settings.c:522 demo/demo-apps.c:29
 msgid "Clock"
 msgstr ""
 
@@ -202,7 +202,7 @@ msgstr ""
 msgid "Offline"
 msgstr ""
 
-#: demo/apps/demo-composer.c:90 demo/demo-apps.c:36
+#: demo/apps/demo-composer.c:90 demo/demo-apps.c:37
 msgid "Composer"
 msgstr ""
 
@@ -243,7 +243,7 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: demo/apps/demo-filter-chip.c:99 demo/demo-apps.c:38
+#: demo/apps/demo-filter-chip.c:99 demo/demo-apps.c:39
 msgid "Filter chip"
 msgstr ""
 
@@ -316,7 +316,7 @@ msgstr ""
 msgid "Harbour.odt"
 msgstr ""
 
-#: demo/apps/demo-menu-sheet.c:103 demo/demo-apps.c:42
+#: demo/apps/demo-menu-sheet.c:103 demo/demo-apps.c:43
 msgid "Menu sheet"
 msgstr ""
 
@@ -474,7 +474,7 @@ msgstr ""
 
 #: demo/apps/demo-messages.c:1053 demo/apps/demo-messages.c:1183
 #: demo/apps/demo-messages.c:1267 demo/apps/demo-messages.c:1308
-#: demo/apps/demo-settings.c:521 demo/demo-apps.c:32 demo/main.c:119
+#: demo/apps/demo-settings.c:521 demo/demo-apps.c:33 demo/main.c:119
 msgid "Messages"
 msgstr ""
 
@@ -697,7 +697,7 @@ msgid "Alarms always ring"
 msgstr ""
 
 #. The header bar: the title and, in selection mode, the count.
-#: demo/apps/demo-settings.c:523 demo/demo-apps.c:26 demo/demo-contacts.c:729
+#: demo/apps/demo-settings.c:523 demo/demo-apps.c:27 demo/demo-contacts.c:729
 #: demo/demo-contacts.c:984 demo/demo-contacts.c:1062
 msgid "Contacts"
 msgstr ""
@@ -772,7 +772,7 @@ msgstr ""
 
 #. The clamp's own margin already insets it: the title lines up with the edge of the list.
 #: demo/apps/demo-settings.c:652 demo/apps/demo-settings.c:718
-#: demo/apps/demo-settings.c:724 demo/demo-apps.c:30
+#: demo/apps/demo-settings.c:724 demo/demo-apps.c:31
 msgid "Settings"
 msgstr ""
 
@@ -1034,7 +1034,7 @@ msgid "Undo"
 msgstr ""
 
 #: demo/apps/demo-photos.c:947 demo/apps/demo-photos.c:1020
-#: demo/apps/demo-photos.c:1062 demo/demo-apps.c:34
+#: demo/apps/demo-photos.c:1062 demo/demo-apps.c:35
 msgid "Photos"
 msgstr ""
 
@@ -1046,40 +1046,64 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: demo/demo-apps.c:26
+#: demo/apps/demo-places.c:62
+msgid "No Results Found"
+msgstr ""
+
+#: demo/apps/demo-places.c:65
+msgid "Search places"
+msgstr ""
+
+#: demo/apps/demo-places.c:99 demo/apps/demo-places.c:108 demo/demo-apps.c:45
+msgid "Places"
+msgstr ""
+
+#: demo/apps/demo-places.c:102
+msgid "Choose Place"
+msgstr ""
+
+#: demo/apps/demo-places.c:115
+msgid "Open the places at the top, type something, then make the window wider"
+msgstr ""
+
+#: demo/demo-apps.c:27
 msgid "People, favourites and recent calls"
 msgstr ""
 
-#: demo/demo-apps.c:28
+#: demo/demo-apps.c:29
 msgid "Alarms, world clocks, timer and stopwatch"
 msgstr ""
 
-#: demo/demo-apps.c:30
+#: demo/demo-apps.c:31
 msgid "Wi-Fi, display, sound and more"
 msgstr ""
 
-#: demo/demo-apps.c:32
+#: demo/demo-apps.c:33
 msgid "Conversations, bubbles and archive"
 msgstr ""
 
-#: demo/demo-apps.c:34
+#: demo/demo-apps.c:35
 msgid "Photos by month, with a viewer you swipe and zoom"
 msgstr ""
 
-#: demo/demo-apps.c:36
+#: demo/demo-apps.c:37
 msgid "A message entry that grows, with an action button"
 msgstr ""
 
-#: demo/demo-apps.c:38
+#: demo/demo-apps.c:39
 msgid "Chips that toggle a filter, some you can remove"
 msgstr ""
 
-#: demo/demo-apps.c:40
+#: demo/demo-apps.c:41
 msgid "A detail that is a sheet, a dialog or a side pane"
 msgstr ""
 
-#: demo/demo-apps.c:42
+#: demo/demo-apps.c:43
 msgid "A menu that is a popover or, on a phone, a sheet"
+msgstr ""
+
+#: demo/demo-apps.c:45
+msgid "A list to choose from, as a popover or, on a phone, a sheet"
 msgstr ""
 
 #: demo/demo-contact.c:223
@@ -1551,7 +1575,7 @@ msgstr ""
 msgid "Pull it down or flick it away"
 msgstr ""
 
-#: src/priel-adaptive-pane.c:817 src/priel-adaptive-pane.c:818
+#: src/priel-adaptive-pane.c:1039 src/priel-adaptive-pane.c:1040
 #: src/priel-media-viewer.c:2518
 msgid "Close"
 msgstr ""

@@ -14,6 +14,7 @@
 #   bench/inject --scroll X Y [up|down] [N] N wheel steps over X Y, three down by default
 #   bench/inject --smooth X Y [up|down] [N] N two-finger scroll events (a begin, N x 8 px a 16 ms, an end) over X Y
 #   bench/inject --keys SYM[+SYM...]        one chord of X keysyms, e.g. 0xffe1+0xffc7 for Shift+F10
+#   bench/inject --keyboard                 a keyboard on the seat until stdin closes; prints "played"
 #
 # Method (from werkstatt's projects/vibeos/tools/vibeos-headless-input): a mutter RemoteDesktop
 # session with a ScreenCast stream of the monitor gives absolute coordinates a frame; the touches go
@@ -354,6 +355,16 @@ def main():
             inj.click(int(args[1], 0), float(args[2]), float(args[3]), float(args[4]))
         else:
             inj.chord([int(sym, 0) for sym in args[1].split('+')])
+        inj.close()
+        return 0
+    if args[0] == '--keyboard':
+        # mutter 51.2 crashes when a popup opens after the seat's last keyboard went away
+        # (docs/design/context-bin.md). A test that opens popups itself keeps one.
+        inj = Injector()
+        inj.chord([0xffe1])
+        inj.spin(0.3)
+        print('played', flush=True)
+        sys.stdin.read()
         inj.close()
         return 0
     hold = args[0] == '--hold'

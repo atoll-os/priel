@@ -16,6 +16,7 @@
 #include "demo-contacts.h"
 #include "demo-settings.h"
 #include "apps/demo-photos.h"
+#include "apps/demo-places.h"
 
 /* The constructors and mouse-drag setters return and take their own type; the casts hide that from
  * the table, so a row stays one line of plain names. */
@@ -41,6 +42,8 @@ static const DemoApp apps[] = {
     NEW (demo_adaptive_pane_new), MOUSE_DRAG (demo_adaptive_pane_set_mouse_drag) },
   { "menu-sheet", N_ ("Menu sheet"), N_ ("A menu that is a popover or, on a phone, a sheet"), "view-more-symbolic",
     NEW (demo_menu_sheet_new), MOUSE_DRAG (demo_menu_sheet_set_mouse_drag) },
+  { "places", N_ ("Places"), N_ ("A list to choose from, as a popover or, on a phone, a sheet"), "mark-location-symbolic",
+    NEW (demo_places_new), MOUSE_DRAG (demo_places_set_mouse_drag) },
 };
 
 guint
