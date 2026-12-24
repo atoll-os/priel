@@ -121,6 +121,14 @@ demo_places_init (DemoPlaces *self)
   g_value_set_enum (&value, PRIEL_ADAPTIVE_PANE_PRESENTATION_POPOVER);
   adw_breakpoint_add_setter (wide, G_OBJECT (self->pane), "presentation", &value);
   g_value_unset (&value);
+
+  /* A phone begins with the list, or its keyboard would cover it. Beside a real keyboard the search is
+   * what a person wants first. */
+  priel_adaptive_pane_set_initial_focus (self->pane, GTK_WIDGET (gtk_list_box_get_row_at_index (GTK_LIST_BOX (self->list), 0)));
+  g_value_init (&value, GTK_TYPE_WIDGET);
+  g_value_set_object (&value, self->search);
+  adw_breakpoint_add_setter (wide, G_OBJECT (self->pane), "initial-focus", &value);
+  g_value_unset (&value);
   gtk_widget_set_size_request (bin, 360, 294);
   adw_breakpoint_bin_set_child (ADW_BREAKPOINT_BIN (bin), toolbar);
   adw_breakpoint_bin_add_breakpoint (ADW_BREAKPOINT_BIN (bin), wide);

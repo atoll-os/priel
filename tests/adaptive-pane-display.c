@@ -247,6 +247,39 @@ test_sheet_long (void)
   host_free (host);
 }
 
+/* A search that finds more, or less, while the pane is open: the height goes along, the width stays. */
+static void
+test_follows_content (gconstpointer data)
+{
+  int             width = GPOINTER_TO_INT (data);
+  Host           *host = host_new (width, 720, 4);
+  GtkWidget      *list = gtk_widget_get_parent (host->first_row);
+  GtkWidget      *wide = adw_action_row_new ();
+  graphene_rect_t b;
+
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (800);
+  g_assert_cmpint (gtk_widget_get_height (toolbar (host)), ==, 289);
+
+  adw_preferences_row_set_title (ADW_PREFERENCES_ROW (wide), "A mooring with a name that is much longer than the pane is wide");
+  adw_action_row_set_title_lines (ADW_ACTION_ROW (wide), 1);
+  gtk_list_box_append (GTK_LIST_BOX (list), wide);
+  spin (300);
+  g_assert_cmpint (gtk_widget_get_height (toolbar (host)), ==, 289 + 55);
+  g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 360);
+  g_assert_true (gtk_widget_compute_bounds (toolbar (host), host->window, &b));
+  if (width == 360)
+    g_assert_cmpint ((int) (b.origin.y + b.size.height), ==, 720);
+
+  gtk_widget_set_visible (wide, FALSE);
+  gtk_widget_set_visible (host->first_row, FALSE);
+  spin (300);
+  g_assert_cmpint (gtk_widget_get_height (toolbar (host)), ==, 289 - 55);
+  g_assert_cmpint (gtk_widget_get_width (toolbar (host)), ==, 360);
+  g_assert_cmpuint (host->closed, ==, 0);
+  host_free (host);
+}
+
 /* A short landscape window (a phone on its side, 780 x 360 and a little less): AdwDialog turns
  * AUTO into a bottom sheet there, and the pane must still lie wholly inside the window. */
 static void
@@ -576,6 +609,8 @@ main (int   argc,
   g_test_add_func ("/adaptive-pane-display/sheet", test_sheet);
   g_test_add_func ("/adaptive-pane-display/sheet-599", test_sheet_599);
   g_test_add_func ("/adaptive-pane-display/sheet-long", test_sheet_long);
+  g_test_add_data_func ("/adaptive-pane-display/follows-content/sheet", GINT_TO_POINTER (360), test_follows_content);
+  g_test_add_data_func ("/adaptive-pane-display/follows-content/dialog", GINT_TO_POINTER (800), test_follows_content);
   g_test_add_func ("/adaptive-pane-display/landscape", test_landscape);
   g_test_add_func ("/adaptive-pane-display/200", test_200);
   g_test_add_func ("/adaptive-pane-display/200-inline", test_200_inline);
