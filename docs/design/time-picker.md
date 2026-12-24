@@ -92,7 +92,9 @@ A focused number is selected as a whole, so the first digit replaces it.
 - **The on-screen keyboard comes with a tap and not with the focus.** A dialog that opens focuses its
   first widget, and GTK switches an input method on with the focus, which a phone answers with a
   keyboard over half the dialog. So the picker switches it on only for a tap. It then stays from one
-  number to the next, and leaves with the focus. Its purpose is `DIGITS`. A hardware keyboard types
+  number to the next, and leaves with the focus. Its purpose is `DIGITS`. It is told where the number
+  is (`gtk_im_context_set_cursor_location ()`), before the keyboard opens, for the next number and when
+  the page scrolls, so the shell can keep the keyboard off it. A hardware keyboard types
   into a focused number either way.
 
 ## Keys
