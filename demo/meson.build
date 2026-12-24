@@ -62,7 +62,7 @@ demo_resources = gnome.compile_resources('priel-demo-resources',
   dependencies: [ metainfo_file ],
 )
 
-demo_window_sources = files('apps/demo-photos.c', 'apps/demo-app-scroller.c', 'apps/demo-clock.c', 'apps/demo-adaptive-pane.c', 'apps/demo-composer.c', 'apps/demo-filter-chip.c', 'apps/demo-menu-sheet.c', 'apps/demo-messages.c', 'apps/demo-settings.c', 'demo-apps.c', 'demo-home.c', 'demo-contact.c', 'demo-contacts.c', 'demo-haptics.c', 'demo-index-strip.c', 'demo-swipe-registry.c', 'demo-large-title.c', 'priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
+demo_window_sources = files('apps/demo-photos.c', 'apps/demo-app-scroller.c', 'apps/demo-clock.c', 'apps/demo-adaptive-pane.c', 'apps/demo-composer.c', 'apps/demo-filter-chip.c', 'apps/demo-menu-sheet.c', 'apps/demo-messages.c', 'apps/demo-places.c', 'apps/demo-settings.c', 'demo-apps.c', 'demo-home.c', 'demo-contact.c', 'demo-contacts.c', 'demo-haptics.c', 'demo-index-strip.c', 'demo-swipe-registry.c', 'demo-large-title.c', 'priel-demo-window.c', 'priel-demo-states.c', 'priel-probe.c')
 
 executable('priel-demo',
   'main.c',

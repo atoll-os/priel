@@ -12,6 +12,9 @@ calendar views. Curlew uses no pane. Every value comes from
 another is named. *Measured* means stock widgets under `dev/headless-run` with GTK 4.24.2 and
 libadwaita 1.10.0, font Adwaita Sans 11, at the window size named with the number.
 
+Extended 2026-12-24 by the orchestrating session (Opus 5.6) for issue #21 with a fourth presentation,
+`popover`. It is in its own section, "The popover"; the rest of this file is about the other three.
+
 **Kind:** upstream candidate (decision 0009, M2). The pane does not know what it shows.
 
 ## The widget in one paragraph
@@ -41,6 +44,41 @@ the next frame.
 most 360 px high (`adw-dialog.c:24-25`), which is a phone held sideways: 720 px wide, so medium,
 and too short for a floating dialog (*measured* at 700 × 360: a sheet from y 30). Its other
 condition, 450 px of width, cannot hold at medium.
+
+## The popover
+
+For content that belongs to a button or to a place in the main child: the places of a weather app, the
+details of an event. The child is the button, or the view with the events in it.
+
+```
+no breakpoint         presentation = sheet
+min-width: 600sp      presentation = popover
+```
+
+It is a presentation of the pane and not a widget of its own, because everything else it needs was
+here: content and title, `open`, `closed`, the sheet, and the move that keeps the focus.
+
+| What | Rule |
+|---|---|
+| container | a `GtkPopover` with the pane as parent, stock look, with its arrow, below by default and flipped by GTK |
+| points at | the whole child, or the rectangle of `set_pointing_to`, in the pane's coordinates |
+| header | none. The title is the popover's accessible name. There is no close button, as in any popover |
+| size | the content's. The 360 sp are for the other three |
+| modal | yes, GTK's `autohide` |
+| opening | the first control in the content has the focus. Without a control the popover itself has it, so a screen reader reads its name and Escape arrives |
+| closing by the person | Escape or a press outside; emits `closed` |
+| focus after closing | to the widget that had it when the pane opened, in every way of closing. GTK's own Escape gives it to the popover's parent (`cascade_popdown`, `gtkpopover.c:2445`), so the pane has an Escape of its own there |
+| motion | none, as in GTK |
+
+- **It shows only while the pane is mapped.** A breakpoint hides what it changes for a frame, and a page
+  can go and come back. The popover goes with the pane and comes back with it; `open` stays TRUE and
+  nothing is emitted.
+- **A press outside closes it and does nothing else,** also on the button that opened it. That is
+  `autohide`.
+- **Crossing** to and from every other presentation moves the same toolbar view, as in "Crossing a
+  breakpoint while open". The scroll position, the text and the focus stay.
+- **The selection in an entry** stays too, in all crossings. *Measured* before it was kept: `GtkText`
+  selects all when the focus is moved to it, so the next key would have replaced what was typed.
 
 ## Breakpoints
 
@@ -159,7 +197,8 @@ the window sizes of the table, at 100 % and 200 % text.
 ```
 adaptive-pane
 ├── <the main child>
-└── toolbarview.sidebar-pane.end          while open inline; otherwise the dialog's child
+├── popover                               once it was shown as one
+└── toolbarview.sidebar-pane.end          while open inline; otherwise the dialog's or popover's child
     ├── headerbar
     │   ├── windowtitle
     │   └── button.flat                   close
@@ -258,7 +297,8 @@ Not an API promise: no `PRIEL_AVAILABLE_IN_*` before v1's API gate. P88 needs th
 | Member | Meaning |
 |---|---|
 | `child` | the main child, always shown |
-| `presentation` | `sheet`, `dialog` or `inline`; default `sheet`; set by the host's breakpoints |
+| `presentation` | `sheet`, `dialog`, `inline` or `popover`; default `sheet`; set by the host's breakpoints |
+| `get_pointing_to`, `set_pointing_to` | the rectangle that the popover points at, or none for the whole child |
 | `content` | the pane's content child |
 | `title` | the pane's title, plain |
 | `open` | read and write, notified on every change. Setting it FALSE is the silent close |

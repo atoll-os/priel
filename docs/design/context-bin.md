@@ -66,7 +66,8 @@ Three notes on the measurements:
 - Requirement 10 reads "one Back, one level", see decision 7. The audit pins that reading.
 
 A platform finding beside the audit, and no gap of GTK: mutter 51.1 crashes when a touch opens a
-popup on a seat that has no keyboard (`meta_wayland_keyboard_can_popup`). `bench/inject` works
+popup on a seat that has no keyboard (`meta_wayland_keyboard_can_popup`). 51.2 also crashes when a popup
+opens after the seat's only keyboard went away (`meta_wayland_xdg_popup_apply_state`, 2026-12-24). `bench/inject` works
 around it by sending one key first. A phone without a keyboard on the seat would hit it.
 
 ## Recommendation

@@ -13,6 +13,9 @@
 #include "priel-adaptive-pane-private.h"
 #include "priel-announce-private.h"
 #include "priel-test-log.h"
+#ifdef INJECT_PROGRAM
+#include "priel-test-inject.h"
+#endif
 
 static struct
 {
@@ -150,6 +153,33 @@ test_sheet (void)
   check_dialog (PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET);
 }
 
+/* The popover is a dialog with the title as its name, which nothing in it shows. */
+static void
+test_popover (void)
+{
+  GtkWidget         *window;
+  PrielAdaptivePane *pane = make_pane (&window, PRIEL_ADAPTIVE_PANE_PRESENTATION_POPOVER);
+  GtkAccessible     *popover;
+  g_autofree char   *error = NULL;
+
+  announced.count = 0;
+  priel_announce_set_hook (on_announce, NULL);
+  priel_adaptive_pane_set_open (pane, TRUE);
+  spin (300);
+  popover = GTK_ACCESSIBLE (priel_adaptive_pane_get_popover (pane));
+  g_assert_cmpint (gtk_accessible_get_accessible_role (popover), ==, GTK_ACCESSIBLE_ROLE_DIALOG);
+  error = gtk_test_accessible_check_property (popover, GTK_ACCESSIBLE_PROPERTY_LABEL, "Berth 12");
+  g_assert_null (error);
+  priel_adaptive_pane_set_title (pane, "Berth 13");
+  error = gtk_test_accessible_check_property (popover, GTK_ACCESSIBLE_PROPERTY_LABEL, "Berth 13");
+  g_assert_null (error);
+  g_assert_cmpuint (announced.count, ==, 0);
+
+  priel_announce_set_hook (NULL, NULL);
+  gtk_window_destroy (GTK_WINDOW (window));
+  spin (100);
+}
+
 int
 main (int   argc,
       char *argv[])
@@ -158,8 +188,12 @@ main (int   argc,
   g_test_init (&argc, &argv, NULL);
   priel_test_tolerate_headless_frame_timings ();
   adw_init ();
+#ifdef INJECT_PROGRAM
+  priel_test_hold_keyboard ();
+#endif
   g_test_add_func ("/a11y-adaptive-pane/inline", test_inline);
   g_test_add_func ("/a11y-adaptive-pane/dialog", test_dialog);
   g_test_add_func ("/a11y-adaptive-pane/sheet", test_sheet);
+  g_test_add_func ("/a11y-adaptive-pane/popover", test_popover);
   return g_test_run ();
 }

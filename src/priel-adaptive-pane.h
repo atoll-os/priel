@@ -19,6 +19,7 @@ typedef enum {
   PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET,
   PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG,
   PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE,
+  PRIEL_ADAPTIVE_PANE_PRESENTATION_POPOVER,
 } PrielAdaptivePanePresentation;
 
 #define PRIEL_TYPE_ADAPTIVE_PANE_PRESENTATION (priel_adaptive_pane_presentation_get_type ())
@@ -51,5 +52,10 @@ PRIEL_API void        priel_adaptive_pane_set_title (PrielAdaptivePane *self,
 PRIEL_API gboolean priel_adaptive_pane_get_open (PrielAdaptivePane *self);
 PRIEL_API void     priel_adaptive_pane_set_open (PrielAdaptivePane *self,
                                                  gboolean           open);
+
+PRIEL_API gboolean priel_adaptive_pane_get_pointing_to (PrielAdaptivePane *self,
+                                                        GdkRectangle      *rect);
+PRIEL_API void     priel_adaptive_pane_set_pointing_to (PrielAdaptivePane  *self,
+                                                        const GdkRectangle *rect);
 
 G_END_DECLS

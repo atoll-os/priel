@@ -61,3 +61,22 @@ priel_test_inject_trace (const char *path,
   g_object_unref (lines);
   g_object_unref (proc);
 }
+
+/* A keyboard on the seat for as long as the test runs, for a test that opens popups without one of the
+ * injector's commands. The injector ends when the test does and its stdin closes. */
+static inline void
+priel_test_hold_keyboard (void)
+{
+  g_autoptr (GError) error = NULL;
+  /* Not unreffed: that would close the pipe. */
+  GSubprocess *proc = g_subprocess_new (G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE,
+                                        &error, "python3", INJECT_PROGRAM, "--keyboard", NULL);
+  g_autoptr (GDataInputStream) lines = NULL;
+  gboolean played = FALSE;
+
+  g_assert_no_error (error);
+  lines = g_data_input_stream_new (g_subprocess_get_stdout_pipe (proc));
+  g_data_input_stream_read_line_async (lines, G_PRIORITY_DEFAULT, NULL, priel_test_inject_flag, &played);
+  while (!played)
+    g_main_context_iteration (NULL, TRUE);
+}

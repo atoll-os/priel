@@ -15,11 +15,11 @@
  * PrielAdaptivePane:
  *
  * One detail view beside a main view, shown in the place the window has room for: inline, in a
- * dialog, or in a bottom sheet.
+ * dialog, in a popover, or in a bottom sheet.
  *
  * The pane holds a main child, which is always shown, and a pane: a header with a title and a
  * close button over one content child from the host. The pane is closed or open. Open, it
- * stands in one of three presentations that the host selects with
+ * stands in one of the presentations that the host selects with
  * [property@Priel.AdaptivePane:presentation], normally from the breakpoints of its window:
  *
  * ```
@@ -33,7 +33,24 @@
  * `AdwWindow` or an `AdwApplicationWindow`. Changing the presentation while the pane is open
  * moves the same widgets and keeps the focus.
  *
- * The close button, Escape, a press on the dimmed area and swiping the sheet down close the pane
+ * # A popover that becomes a sheet
+ *
+ * `popover` is for content that belongs to a button or to a place in the main child, such as a list
+ * to choose from or the details of an event. Make the button the child, and set two presentations:
+ *
+ * ```
+ * no breakpoint         presentation = sheet
+ * min-width: 600sp      presentation = popover
+ * ```
+ *
+ * The popover has no header and is as large as its content. It points at the whole child, or at the
+ * rectangle set with [method@Priel.AdaptivePane.set_pointing_to]. It shows only while the pane is
+ * mapped. What a person typed, the scroll position and the focus stay when the window changes its
+ * width.
+ *
+ * # Closing
+ *
+ * The close button, Escape, a press outside of the pane and swiping the sheet down close the pane
  * and emit [signal@Priel.AdaptivePane::closed]. Setting [property@Priel.AdaptivePane:open] to
  * `FALSE` closes it without the signal.
  *
@@ -42,7 +59,8 @@
  * ```
  * adaptive-pane
  * ├── <the main child>
- * ╰── toolbarview.sidebar-pane.end          while open inline; otherwise the dialog's child
+ * ├── popover                               once it was shown as one
+ * ╰── toolbarview.sidebar-pane.end          while open inline; otherwise the dialog's or popover's child
  *     ├── headerbar
  *     │   ├── windowtitle
  *     │   ╰── button.flat                   close
@@ -53,13 +71,15 @@
  *
  * As dialog or sheet the container is the `AdwDialog`, titled with the pane's title. The toolbar
  * view is a `GROUP`; inline it is labelled by the title, and opening inline announces the title
- * at medium priority, because no focus moves.
+ * at medium priority, because no focus moves. The popover is a `DIALOG` with the pane's title as its
+ * name. Give the button that opens it `GTK_ACCESSIBLE_PROPERTY_HAS_POPUP`.
  */
 
 typedef enum {
   PLACE_NONE,
   PLACE_INLINE,
   PLACE_MODAL,
+  PLACE_POPOVER,
 } Place;
 
 struct _PrielAdaptivePane
@@ -68,6 +88,7 @@ struct _PrielAdaptivePane
 
   GtkWidget *main_child;
   GtkWidget *toolbar;
+  GtkWidget *header;
   GtkWidget *window_title;
   GtkWidget *close_button;
   GtkWidget *content;
@@ -83,11 +104,22 @@ struct _PrielAdaptivePane
   gulong              leaving_unmap_id;
   guint               leaving_idle_id;
   GtkWidget          *pending_focus;
+  gboolean            has_selection; /* of the entry that has the focus while the toolbar view moves */
+  int                 selection_bound;
+  int                 cursor;
   guint               focus_guard_id;
   guint               focus_frames;
   guint               focus_held;
   GtkEventController *escape;
   GtkWidget          *remembered;
+
+  GtkWidget   *popover;
+  gulong       popover_closed_id;
+  GdkRectangle pointing_to;
+  gboolean     has_pointing_to;
+  gboolean     can_pop_up; /* mapped for long enough that a popover finds its surface */
+  guint        can_pop_up_id;
+  GtkWidget   *hidden_focus; /* where the focus was when the popover went with the pane */
 
   GtkSettings *settings;
   gulong       settings_id;
@@ -111,7 +143,7 @@ enum {
 static GParamSpec *props[N_PROPS];
 static guint       signals[N_SIGNALS];
 
-G_DEFINE_ENUM_TYPE (PrielAdaptivePanePresentation, priel_adaptive_pane_presentation, G_DEFINE_ENUM_VALUE (PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET, "sheet"), G_DEFINE_ENUM_VALUE (PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG, "dialog"), G_DEFINE_ENUM_VALUE (PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE, "inline"))
+G_DEFINE_ENUM_TYPE (PrielAdaptivePanePresentation, priel_adaptive_pane_presentation, G_DEFINE_ENUM_VALUE (PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET, "sheet"), G_DEFINE_ENUM_VALUE (PRIEL_ADAPTIVE_PANE_PRESENTATION_DIALOG, "dialog"), G_DEFINE_ENUM_VALUE (PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE, "inline"), G_DEFINE_ENUM_VALUE (PRIEL_ADAPTIVE_PANE_PRESENTATION_POPOVER, "popover"))
 
 G_DEFINE_FINAL_TYPE (PrielAdaptivePane, priel_adaptive_pane, GTK_TYPE_WIDGET)
 
@@ -159,20 +191,24 @@ remember_focus (PrielAdaptivePane *self)
     g_set_weak_pointer (&self->remembered, window_focus (self));
 }
 
-/* Closing inline matters only when the focus is inside the pane. */
 static void
-restore_focus_inline (PrielAdaptivePane *self)
+return_focus (PrielAdaptivePane *self)
 {
   GtkWidget *target = self->remembered;
-
-  if (!inside_toolbar (self, window_focus (self)))
-    return;
 
   if (target && gtk_widget_get_mapped (target) && gtk_widget_get_focusable (target) &&
       gtk_widget_is_sensitive (target) && !inside_toolbar (self, target))
     gtk_widget_grab_focus (target);
   else if (self->main_child)
     gtk_widget_grab_focus (self->main_child);
+}
+
+/* Closing inline matters only when the focus is inside the pane. */
+static void
+restore_focus_inline (PrielAdaptivePane *self)
+{
+  if (inside_toolbar (self, window_focus (self)))
+    return_focus (self);
 }
 
 /* The close button and Escape. The app may let go of the pane in a handler. */
@@ -201,24 +237,29 @@ escape_cb (GtkWidget *widget G_GNUC_UNUSED,
   return GDK_EVENT_STOP;
 }
 
+static GtkEventController *
+escape_controller (PrielAdaptivePane *self)
+{
+  GtkEventController *controller = gtk_shortcut_controller_new ();
+  GtkShortcut        *shortcut = gtk_shortcut_new (gtk_keyval_trigger_new (GDK_KEY_Escape, 0),
+                                                   gtk_callback_action_new (escape_cb, self, NULL));
+
+  gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (controller), shortcut);
+  return controller;
+}
+
 static void
 place_inline (PrielAdaptivePane *self)
 {
-  GtkEventController *controller;
-  GtkShortcut        *shortcut;
-
+  gtk_widget_set_visible (self->header, TRUE);
   gtk_widget_insert_before (self->toolbar, GTK_WIDGET (self), NULL);
   gtk_widget_add_css_class (self->toolbar, "sidebar-pane");
   gtk_widget_add_css_class (self->toolbar, "end");
   gtk_accessible_update_relation (GTK_ACCESSIBLE (self->toolbar), GTK_ACCESSIBLE_RELATION_LABELLED_BY,
                                   self->window_title, NULL, -1);
 
-  controller = gtk_shortcut_controller_new ();
-  shortcut = gtk_shortcut_new (gtk_keyval_trigger_new (GDK_KEY_Escape, 0),
-                               gtk_callback_action_new (escape_cb, self, NULL));
-  gtk_shortcut_controller_add_shortcut (GTK_SHORTCUT_CONTROLLER (controller), shortcut);
-  gtk_widget_add_controller (self->toolbar, controller);
-  self->escape = controller;
+  self->escape = escape_controller (self);
+  gtk_widget_add_controller (self->toolbar, self->escape);
   self->place = PLACE_INLINE;
 }
 
@@ -352,6 +393,7 @@ place_modal (PrielAdaptivePane *self)
 {
   teardown_dialog (self);
 
+  gtk_widget_set_visible (self->header, TRUE);
   self->dialog = g_object_ref_sink (adw_dialog_new ());
   adw_dialog_set_title (self->dialog, self->title);
   adw_dialog_set_content_width (self->dialog, sp_to_px (self, PANE_WIDTH_SP));
@@ -365,6 +407,78 @@ place_modal (PrielAdaptivePane *self)
   adw_dialog_present (self->dialog, GTK_WIDGET (self));
 }
 
+/* ---- the popover ---- */
+
+/* A press outside. Escape and the app come by priel_adaptive_pane_set_open (). */
+static void
+popover_closed_cb (PrielAdaptivePane *self)
+{
+  if (self->place == PLACE_POPOVER)
+    close_by_person (self);
+}
+
+static void
+create_popover (PrielAdaptivePane *self)
+{
+  self->popover = g_object_new (GTK_TYPE_POPOVER, "accessible-role", GTK_ACCESSIBLE_ROLE_DIALOG, NULL);
+  gtk_accessible_update_property (GTK_ACCESSIBLE (self->popover), GTK_ACCESSIBLE_PROPERTY_LABEL, self->title, -1);
+  gtk_popover_set_pointing_to (GTK_POPOVER (self->popover), self->has_pointing_to ? &self->pointing_to : NULL);
+  /* GTK's own Escape gives the focus to the pane and not to what had it. This one is asked first. */
+  gtk_widget_add_controller (self->popover, escape_controller (self));
+  self->popover_closed_id = g_signal_connect_swapped (self->popover, "closed", G_CALLBACK (popover_closed_cb), self);
+  gtk_widget_set_parent (self->popover, GTK_WIDGET (self));
+}
+
+/* The toolbar view stays in the popover until it is needed elsewhere: the popover may be in the
+ * middle of closing. */
+static void
+empty_popover (PrielAdaptivePane *self)
+{
+  if (self->popover && gtk_popover_get_child (GTK_POPOVER (self->popover)))
+    gtk_popover_set_child (GTK_POPOVER (self->popover), NULL);
+}
+
+static gboolean
+can_take_focus (GtkWidget *widget)
+{
+  if (!gtk_widget_get_visible (widget) || !gtk_widget_get_sensitive (widget) || !gtk_widget_get_can_focus (widget))
+    return FALSE;
+  if (gtk_widget_get_focusable (widget))
+    return TRUE;
+  for (GtkWidget *child = gtk_widget_get_first_child (widget); child; child = gtk_widget_get_next_sibling (child)) {
+    if (can_take_focus (child))
+      return TRUE;
+  }
+  return FALSE;
+}
+
+static void
+place_popover (PrielAdaptivePane *self)
+{
+  GtkWidget *content = priel_adaptive_pane_get_content (self);
+
+  if (!self->popover)
+    create_popover (self);
+
+  gtk_widget_set_visible (self->header, FALSE);
+  gtk_popover_set_child (GTK_POPOVER (self->popover), self->toolbar);
+  self->place = PLACE_POPOVER;
+  /* Something in a dialog must have the focus, or a screen reader does not follow. GTK relies on it
+   * too: gtk_popover_focus () fails when nothing in the window has it. */
+  gtk_widget_set_focusable (self->popover, !content || !can_take_focus (content));
+  if (gtk_widget_get_focusable (self->popover))
+    gtk_root_set_focus (gtk_widget_get_root (GTK_WIDGET (self)), self->popover);
+  gtk_popover_popup (GTK_POPOVER (self->popover));
+}
+
+/* Not gtk_popover_popdown (), which moves the focus. */
+static void
+unplace_popover (PrielAdaptivePane *self)
+{
+  self->place = PLACE_NONE;
+  gtk_widget_set_visible (self->popover, FALSE);
+}
+
 /* ---- putting the pane where it belongs ---- */
 
 static Place
@@ -374,6 +488,8 @@ desired_place (PrielAdaptivePane *self)
     return PLACE_NONE;
   if (self->presentation == PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE)
     return PLACE_INLINE;
+  if (self->presentation == PRIEL_ADAPTIVE_PANE_PRESENTATION_POPOVER)
+    return self->can_pop_up ? PLACE_POPOVER : PLACE_NONE;
   return gtk_widget_get_root (GTK_WIDGET (self)) ? PLACE_MODAL : PLACE_NONE;
 }
 
@@ -388,6 +504,34 @@ desired_place (PrielAdaptivePane *self)
 #define FOCUS_HELD_FRAMES 3
 #define FOCUS_GUARD_MAX_FRAMES 30
 
+/* An entry selects all its text whenever the focus is moved to it, and the next key would replace it. */
+static void
+note_selection (PrielAdaptivePane *self,
+                GtkWidget         *focus)
+{
+  int start, end;
+
+  self->has_selection = GTK_IS_EDITABLE (focus);
+  if (!self->has_selection)
+    return;
+  gtk_editable_get_selection_bounds (GTK_EDITABLE (focus), &start, &end);
+  self->cursor = gtk_editable_get_position (GTK_EDITABLE (focus));
+  self->selection_bound = self->cursor == start ? end : start;
+}
+
+static void
+give_selection (PrielAdaptivePane *self,
+                GtkWidget         *focus)
+{
+  int start, end;
+
+  if (!self->has_selection || !GTK_IS_EDITABLE (focus))
+    return;
+  gtk_editable_get_selection_bounds (GTK_EDITABLE (focus), &start, &end);
+  if (start != MIN (self->cursor, self->selection_bound) || end != MAX (self->cursor, self->selection_bound))
+    gtk_editable_select_region (GTK_EDITABLE (focus), self->selection_bound, self->cursor);
+}
+
 static void
 give_focus (PrielAdaptivePane *self,
             GtkWidget         *focus)
@@ -397,6 +541,7 @@ give_focus (PrielAdaptivePane *self,
   /* Setting the window's focus also cancels the move GtkWindow has queued for after the paint. */
   if (gtk_widget_is_visible (focus))
     gtk_root_set_focus (gtk_widget_get_root (GTK_WIDGET (self)), focus);
+  give_selection (self, focus);
 }
 
 static void
@@ -430,6 +575,7 @@ focus_guard_tick (GtkWidget           *widget,
     give_focus (self, target);
     return G_SOURCE_CONTINUE;
   }
+  give_selection (self, target);
   if (++self->focus_held < FOCUS_HELD_FRAMES)
     return G_SOURCE_CONTINUE;
 
@@ -457,12 +603,16 @@ reconcile (PrielAdaptivePane *self)
   Place      from = self->place;
   GtkWidget *inside = NULL;
 
+  if (!self->open)
+    g_clear_weak_pointer (&self->hidden_focus);
+
   if (from == to) {
     if (to == PLACE_MODAL && self->dialog && adw_dialog_get_presentation_mode (self->dialog) != dialog_mode (self)) {
       GtkWidget *kept = window_focus (self);
 
       if (!inside_toolbar (self, kept))
         kept = NULL;
+      note_selection (self, kept);
       adw_dialog_set_presentation_mode (self->dialog, dialog_mode (self));
       if (kept)
         keep_focus (self, kept);
@@ -471,28 +621,43 @@ reconcile (PrielAdaptivePane *self)
   }
 
   /* Before the toolbar view moves, note the focus if it is inside, and give it back after. */
-  if (inside_toolbar (self, window_focus (self)))
+  if (inside_toolbar (self, window_focus (self))) {
     g_set_weak_pointer (&inside, window_focus (self));
+    note_selection (self, inside);
+  }
   stop_focus_guard (self);
 
   if (from == PLACE_INLINE) {
-    if (to == PLACE_NONE)
+    if (!self->open)
       restore_focus_inline (self);
     unplace_inline (self);
   } else if (from == PLACE_MODAL) {
     /* The host's own change: no `closed`. */
     self->place = PLACE_NONE;
-    if (to == PLACE_NONE && self->dialog)
+    if (!self->open && self->dialog)
       adw_dialog_force_close (self->dialog);
     else
       teardown_dialog (self);
+  } else if (from == PLACE_POPOVER) {
+    unplace_popover (self);
+    /* Where a press outside put the focus, it stays. */
+    if (!self->open && (inside || !window_focus (self)))
+      return_focus (self);
   }
 
-  /* The pane can cross to another place while it is open, so every opening counts. */
-  if (from == PLACE_NONE)
+  /* The pane can cross to another place while it is open, so every opening counts. A popover that comes
+   * back with the pane is not one. */
+  if (from == PLACE_NONE && !self->hidden_focus)
     remember_focus (self);
-  if (to != PLACE_NONE)
+  if (to != PLACE_NONE) {
     take_back (self);
+    empty_popover (self);
+    if (!inside && self->hidden_focus)
+      g_set_weak_pointer (&inside, self->hidden_focus);
+    g_clear_weak_pointer (&self->hidden_focus);
+  } else if (self->open) {
+    g_set_weak_pointer (&self->hidden_focus, inside);
+  }
 
   if (to == PLACE_INLINE) {
     place_inline (self);
@@ -503,6 +668,11 @@ reconcile (PrielAdaptivePane *self)
   } else if (to == PLACE_MODAL) {
     place_modal (self);
     if (inside && self->dialog)
+      keep_focus (self, inside);
+  } else if (to == PLACE_POPOVER) {
+    place_popover (self);
+    /* The header went, and its close button with it. */
+    if (inside && gtk_widget_is_visible (inside))
       keep_focus (self, inside);
   }
 
@@ -557,6 +727,48 @@ unroot (GtkWidget *widget)
   }
 
   GTK_WIDGET_CLASS (priel_adaptive_pane_parent_class)->unroot (widget);
+}
+
+/* From within a map the window has no surface yet that a popover could belong to. */
+static gboolean
+can_pop_up_tick (GtkWidget           *widget,
+                 GdkFrameClock *clock G_GNUC_UNUSED,
+                 gpointer data        G_GNUC_UNUSED)
+{
+  PrielAdaptivePane *self = PRIEL_ADAPTIVE_PANE (widget);
+
+  self->can_pop_up_id = 0;
+  self->can_pop_up = TRUE;
+  reconcile (self);
+  return G_SOURCE_REMOVE;
+}
+
+static void
+map (GtkWidget *widget)
+{
+  PrielAdaptivePane *self = PRIEL_ADAPTIVE_PANE (widget);
+
+  GTK_WIDGET_CLASS (priel_adaptive_pane_parent_class)->map (widget);
+
+  if (!self->can_pop_up_id)
+    self->can_pop_up_id = gtk_widget_add_tick_callback (widget, can_pop_up_tick, NULL, NULL);
+}
+
+/* A breakpoint hides what it changes for a frame. The popover goes with the pane and comes back with
+ * it, and the pane stays open. */
+static void
+unmap (GtkWidget *widget)
+{
+  PrielAdaptivePane *self = PRIEL_ADAPTIVE_PANE (widget);
+
+  if (self->can_pop_up_id)
+    gtk_widget_remove_tick_callback (widget, self->can_pop_up_id);
+  self->can_pop_up_id = 0;
+  self->can_pop_up = FALSE;
+  if (self->place == PLACE_POPOVER)
+    reconcile (self);
+
+  GTK_WIDGET_CLASS (priel_adaptive_pane_parent_class)->unmap (widget);
 }
 
 static gboolean
@@ -631,6 +843,9 @@ size_allocate (GtkWidget   *widget,
   if (self->place == PLACE_INLINE)
     gtk_widget_allocate (self->toolbar, pane_w, height, -1,
                          gsk_transform_translate (NULL, &GRAPHENE_POINT_INIT (rtl ? 0 : main_w, 0)));
+
+  if (self->place == PLACE_POPOVER)
+    gtk_popover_present (GTK_POPOVER (self->popover));
 }
 
 static void
@@ -645,6 +860,13 @@ dispose (GObject *object)
   take_back (self);
   if (self->place == PLACE_INLINE)
     unplace_inline (self);
+  if (self->popover) {
+    self->place = PLACE_NONE;
+    g_clear_signal_handler (&self->popover_closed_id, self->popover);
+    empty_popover (self);
+    g_clear_pointer (&self->popover, gtk_widget_unparent);
+  }
+  g_clear_weak_pointer (&self->hidden_focus);
   g_clear_pointer (&self->main_child, gtk_widget_unparent);
   g_clear_object (&self->toolbar);
   g_clear_weak_pointer (&self->remembered);
@@ -732,6 +954,8 @@ priel_adaptive_pane_class_init (PrielAdaptivePaneClass *klass)
 
   widget_class->root = root;
   widget_class->unroot = unroot;
+  widget_class->map = map;
+  widget_class->unmap = unmap;
   widget_class->grab_focus = grab_focus;
   widget_class->measure = measure;
   widget_class->size_allocate = size_allocate;
@@ -785,8 +1009,8 @@ priel_adaptive_pane_class_init (PrielAdaptivePaneClass *klass)
    * PrielAdaptivePane::closed:
    * @self: the pane
    *
-   * Emitted when the person closed the pane: the close button, Escape, a press on the dimmed
-   * area or a swipe down. Emitted after [property@Priel.AdaptivePane:open] is `FALSE`. Never
+   * Emitted when the person closed the pane: the close button, Escape, a press outside of it or
+   * a swipe down. Emitted after [property@Priel.AdaptivePane:open] is `FALSE`. Never
    * emitted by a change from code.
    */
   signals[SIGNAL_CLOSED] = g_signal_new ("closed", G_TYPE_FROM_CLASS (klass), G_SIGNAL_RUN_LAST, 0, NULL, NULL, NULL,
@@ -798,28 +1022,26 @@ priel_adaptive_pane_class_init (PrielAdaptivePaneClass *klass)
 static void
 priel_adaptive_pane_init (PrielAdaptivePane *self)
 {
-  GtkWidget *header;
-
   self->title = g_strdup ("");
   self->presentation = PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET;
 
   self->toolbar = g_object_ref_sink (adw_toolbar_view_new ());
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->toolbar), GTK_ACCESSIBLE_PROPERTY_LABEL, NULL, -1);
 
-  header = adw_header_bar_new ();
-  adw_header_bar_set_show_start_title_buttons (ADW_HEADER_BAR (header), FALSE);
-  adw_header_bar_set_show_end_title_buttons (ADW_HEADER_BAR (header), FALSE);
+  self->header = adw_header_bar_new ();
+  adw_header_bar_set_show_start_title_buttons (ADW_HEADER_BAR (self->header), FALSE);
+  adw_header_bar_set_show_end_title_buttons (ADW_HEADER_BAR (self->header), FALSE);
   self->window_title = adw_window_title_new ("", NULL);
-  adw_header_bar_set_title_widget (ADW_HEADER_BAR (header), self->window_title);
+  adw_header_bar_set_title_widget (ADW_HEADER_BAR (self->header), self->window_title);
 
   self->close_button = gtk_button_new_from_icon_name ("window-close-symbolic");
   gtk_widget_add_css_class (self->close_button, "flat");
   gtk_widget_set_tooltip_text (self->close_button, _ ("Close"));
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->close_button), GTK_ACCESSIBLE_PROPERTY_LABEL, _ ("Close"), -1);
   g_signal_connect (self->close_button, "clicked", G_CALLBACK (close_clicked_cb), self);
-  adw_header_bar_pack_end (ADW_HEADER_BAR (header), self->close_button);
+  adw_header_bar_pack_end (ADW_HEADER_BAR (self->header), self->close_button);
 
-  adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (self->toolbar), header);
+  adw_toolbar_view_add_top_bar (ADW_TOOLBAR_VIEW (self->toolbar), self->header);
 }
 
 /* ---- public API ---- */
@@ -985,6 +1207,8 @@ priel_adaptive_pane_set_title (PrielAdaptivePane *self,
   adw_window_title_set_title (ADW_WINDOW_TITLE (self->window_title), title);
   if (self->dialog)
     adw_dialog_set_title (self->dialog, title);
+  if (self->popover)
+    gtk_accessible_update_property (GTK_ACCESSIBLE (self->popover), GTK_ACCESSIBLE_PROPERTY_LABEL, title, -1);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_TITLE]);
 }
 
@@ -1024,6 +1248,47 @@ priel_adaptive_pane_set_open (PrielAdaptivePane *self,
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_OPEN]);
 }
 
+/**
+ * priel_adaptive_pane_get_pointing_to:
+ * @self: a pane
+ * @rect: (out caller-allocates): the rectangle
+ *
+ * Gets what the popover points at.
+ *
+ * Returns: whether a rectangle is set. Without one the popover points at the whole child
+ */
+gboolean
+priel_adaptive_pane_get_pointing_to (PrielAdaptivePane *self,
+                                     GdkRectangle      *rect)
+{
+  g_return_val_if_fail (PRIEL_IS_ADAPTIVE_PANE (self), FALSE);
+  g_return_val_if_fail (rect != NULL, FALSE);
+
+  *rect = self->pointing_to;
+  return self->has_pointing_to;
+}
+
+/**
+ * priel_adaptive_pane_set_pointing_to:
+ * @self: a pane
+ * @rect: (nullable): a rectangle in the pane's coordinates, or `NULL` for the whole child
+ *
+ * Sets what the popover points at, such as the event in a calendar whose details it shows.
+ *
+ * It has no effect on the other presentations.
+ */
+void
+priel_adaptive_pane_set_pointing_to (PrielAdaptivePane  *self,
+                                     const GdkRectangle *rect)
+{
+  g_return_if_fail (PRIEL_IS_ADAPTIVE_PANE (self));
+
+  self->has_pointing_to = rect != NULL;
+  self->pointing_to = rect ? *rect : (GdkRectangle){ 0 };
+  if (self->popover)
+    gtk_popover_set_pointing_to (GTK_POPOVER (self->popover), rect);
+}
+
 /* ---- the test seam ---- */
 
 GtkWidget *
@@ -1042,4 +1307,10 @@ AdwDialog *
 priel_adaptive_pane_get_dialog (PrielAdaptivePane *self)
 {
   return self->dialog;
+}
+
+GtkWidget *
+priel_adaptive_pane_get_popover (PrielAdaptivePane *self)
+{
+  return self->popover;
 }
