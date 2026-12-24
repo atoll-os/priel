@@ -390,6 +390,41 @@ test_crossing (void)
   host_free (host);
 }
 
+/* A breakpoint of the window that leaves the pane where it is, as when a phone is turned: what has the
+ * focus keeps it, and an entry its cursor and its selection. */
+static void
+test_breakpoint_keeps_focus (gconstpointer data)
+{
+  const int *widths = data;
+  Host      *host = host_new (widths[0], 720, 4);
+  GtkWidget *entry = gtk_entry_new (), *text;
+  int        from, to;
+
+  priel_adaptive_pane_set_content (host->pane, entry);
+  if (widths[2])
+    add_breakpoint (host, "min-width: 1200sp", PRIEL_ADAPTIVE_PANE_PRESENTATION_INLINE);
+  else
+    adw_window_add_breakpoint (ADW_WINDOW (host->window), adw_breakpoint_new (adw_breakpoint_condition_parse ("min-width: 450sp")));
+  priel_adaptive_pane_set_open (host->pane, TRUE);
+  spin (800);
+  gtk_editable_set_text (GTK_EDITABLE (entry), "Mooring");
+  gtk_widget_grab_focus (entry);
+  gtk_editable_select_region (GTK_EDITABLE (entry), 1, 4);
+  text = gtk_window_get_focus (GTK_WINDOW (host->window));
+  g_assert_true (gtk_widget_is_ancestor (text, entry));
+
+  for (int i = 0; i < 4; i++) {
+    resize (host, widths[(i + 1) % 2], 720);
+    g_assert_true (gtk_window_get_focus (GTK_WINDOW (host->window)) == text);
+    g_assert_true (gtk_editable_get_selection_bounds (GTK_EDITABLE (entry), &from, &to));
+    g_assert_cmpint (from, ==, 1);
+    g_assert_cmpint (to, ==, 4);
+    g_assert_cmpint (gtk_editable_get_position (GTK_EDITABLE (entry)), ==, 4);
+  }
+  g_assert_cmpuint (host->closed, ==, 0);
+  host_free (host);
+}
+
 static void
 test_no_empty_frame (void)
 {
@@ -599,6 +634,8 @@ int
 main (int   argc,
       char *argv[])
 {
+  static const int sheet[] = { 360, 500, 0 }, inline_pane[] = { 1100, 1300, 1 };
+
   g_test_init (&argc, &argv, NULL);
   priel_test_tolerate_headless_frame_timings ();
   adw_init ();
@@ -609,6 +646,8 @@ main (int   argc,
   g_test_add_func ("/adaptive-pane-display/sheet", test_sheet);
   g_test_add_func ("/adaptive-pane-display/sheet-599", test_sheet_599);
   g_test_add_func ("/adaptive-pane-display/sheet-long", test_sheet_long);
+  g_test_add_data_func ("/adaptive-pane-display/breakpoint-keeps-focus/sheet", sheet, test_breakpoint_keeps_focus);
+  g_test_add_data_func ("/adaptive-pane-display/breakpoint-keeps-focus/inline", inline_pane, test_breakpoint_keeps_focus);
   g_test_add_data_func ("/adaptive-pane-display/follows-content/sheet", GINT_TO_POINTER (360), test_follows_content);
   g_test_add_data_func ("/adaptive-pane-display/follows-content/dialog", GINT_TO_POINTER (800), test_follows_content);
   g_test_add_func ("/adaptive-pane-display/landscape", test_landscape);

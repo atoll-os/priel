@@ -121,6 +121,9 @@ struct _PrielAdaptivePane
   gboolean     has_pointing_to;
   gboolean     can_pop_up; /* mapped for long enough that a popover finds its surface */
   guint        can_pop_up_id;
+  GtkWidget   *unmapped_focus; /* what had the focus when the toolbar view was unmapped, with the place and the frame */
+  Place        unmapped_place;
+  gint64       unmapped_frame;
   GtkWidget   *hidden_focus; /* where the focus was when the popover went with the pane */
 
   GtkSettings *settings;
@@ -595,6 +598,43 @@ keep_focus (PrielAdaptivePane *self,
     self->focus_guard_id = gtk_widget_add_tick_callback (GTK_WIDGET (self), focus_guard_tick, NULL, NULL);
 }
 
+/* A breakpoint of the window hides everything for a frame, the dialog too, and hidden widgets lose the
+ * focus. The window gives it back to what is in its content; a dialog gives it to its first control. So
+ * the pane notes what had it and gives it back, as it does when it moves the toolbar view itself. */
+#define HIDDEN_BY_BREAKPOINT_FRAMES 3
+
+static gint64
+frame_counter (PrielAdaptivePane *self)
+{
+  GdkFrameClock *clock = gtk_widget_get_frame_clock (GTK_WIDGET (self));
+
+  return clock ? gdk_frame_clock_get_frame_counter (clock) : 0;
+}
+
+static void
+toolbar_unmap_cb (PrielAdaptivePane *self)
+{
+  GtkWidget *focus = window_focus (self);
+
+  /* GTK moves the focus after the paint. */
+  g_set_weak_pointer (&self->unmapped_focus, inside_toolbar (self, focus) ? focus : NULL);
+  if (!self->unmapped_focus)
+    return;
+  self->unmapped_place = self->place;
+  self->unmapped_frame = frame_counter (self);
+  if (!self->focus_guard_id)
+    note_selection (self, self->unmapped_focus);
+}
+
+static void
+toolbar_map_cb (PrielAdaptivePane *self)
+{
+  if (self->unmapped_focus && self->open && self->place != PLACE_NONE && self->place == self->unmapped_place &&
+      !self->focus_guard_id && frame_counter (self) - self->unmapped_frame <= HIDDEN_BY_BREAKPOINT_FRAMES)
+    keep_focus (self, self->unmapped_focus);
+  g_clear_weak_pointer (&self->unmapped_focus);
+}
+
 /* Gives the focus to what the app wants to have it first, and says what has it then: an entry hands
  * it on to its text. NULL when that widget cannot have it now, and the container chooses. */
 static GtkWidget *
@@ -747,6 +787,7 @@ unroot (GtkWidget *widget)
     teardown_dialog_full (self, TRUE);
   }
   take_back (self);
+  g_clear_weak_pointer (&self->unmapped_focus);
   if (self->settings) {
     g_clear_signal_handler (&self->settings_id, self->settings);
     g_clear_object (&self->settings);
@@ -1076,6 +1117,8 @@ priel_adaptive_pane_init (PrielAdaptivePane *self)
   self->presentation = PRIEL_ADAPTIVE_PANE_PRESENTATION_SHEET;
 
   self->toolbar = g_object_ref_sink (adw_toolbar_view_new ());
+  g_signal_connect_object (self->toolbar, "unmap", G_CALLBACK (toolbar_unmap_cb), self, G_CONNECT_SWAPPED);
+  g_signal_connect_object (self->toolbar, "map", G_CALLBACK (toolbar_map_cb), self, G_CONNECT_SWAPPED | G_CONNECT_AFTER);
   gtk_accessible_update_property (GTK_ACCESSIBLE (self->toolbar), GTK_ACCESSIBLE_PROPERTY_LABEL, NULL, -1);
 
   self->header = adw_header_bar_new ();
