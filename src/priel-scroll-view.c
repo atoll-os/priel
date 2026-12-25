@@ -2151,6 +2151,13 @@ priel_scroll_view_start_fling (PrielScrollView *self,
 }
 
 void
+priel_scroll_view_leave_drag (PrielScrollView *self)
+{
+  if (self->drag_state == DRAG_PENDING)
+    gtk_gesture_set_state (self->drag, GTK_EVENT_SEQUENCE_DENIED);
+}
+
+void
 priel_scroll_view_stop (PrielScrollView *self)
 {
   stop_all (self, TRUE);

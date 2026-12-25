@@ -146,6 +146,18 @@ than its window; the size class is still the window's, as in the TS hosts.
     a change that cannot be seen because the sheet is as high as the window allows.
 - **Height follows the content,** so the host's content scrolls itself: a `GtkScrolledWindow`
   with `propagate-natural-height`, as in the references. The pane adds no scrolled window.
+- **A swipe on the content** of a sheet scrolls it. Where a touch begins with the content at its top, a
+  swipe down moves the sheet instead and closes it, as on the header bar.
+  - `GtkScrolledWindow` claims every touch that moves by the drag threshold, also one that has nothing to
+    scroll (`gtkscrolledwindow.c`, `scrolled_window_drag_update_cb`), so with stock alone no swipe on a list
+    that scrolls would close its sheet. Pascal found that on the 6T (2026-12-25, Places).
+  - The dialog's bin sees the touch first. At the drag threshold (8 px), if the finger went down more than
+    sideways, it has the scrolled windows under the finger leave the touch: a `GtkScrolledWindow` by
+    `kinetic-scrolling` FALSE until the touch is over, a `PrielScrollView` by denying its own gesture.
+  - Every scroller under the finger has to be less than a pixel from its top. A touch that scrolls to the
+    top goes no further, and one that catches a list on the move holds it.
+  - A `PrielRefreshView` under the finger keeps the swipe, since a pull is its own.
+  - Not in the floating dialog, which cannot be swiped, and not for a mouse or a touchpad.
 - **Minimum size.** With the pane open inline, the widget's minimum width is the main child's
   plus 360 sp. In the other two presentations and closed it is the main child's.
 
@@ -311,7 +323,7 @@ Priel animates nothing in the pane. The moving parts are `AdwDialog`'s.
 |---|---|---|---|---|---|---|
 | open or close, `dialog` | scale and opacity of the card, opacity of the dimming | 0.8 and 0 ↔ 1 and 1 | `AdwFloatingSheet`'s spring (0.62, 1, 500) | – | damping 1.0 and a fade without the scale | jumps |
 | open or close, `sheet` | the sheet's offset, opacity of the dimming | below the edge ↔ in place | `AdwBottomSheet`'s spring (0.8, 1, 400) | – | damping 1.0, a fade | jumps |
-| swipe on the sheet | the sheet's offset | follows the finger | `AdwSwipeTracker`, then the same spring | open ↔ closed, overshoot upwards | the finger still moves it | the same, the release jumps |
+| swipe on the sheet, or down on its content at the top | the sheet's offset | follows the finger | `AdwSwipeTracker`, then the same spring | open ↔ closed, overshoot upwards | the finger still moves it | the same, the release jumps |
 | open or close, `inline` | the pane's presence | absent ↔ 360 sp | none, the next layout | – | same | same |
 | `dialog` ↔ `sheet` while open | place and shape | – | none | – | same | same |
 | `inline` → modal while open | – | – | the first or second row, as an opening | – | as that row | as that row |

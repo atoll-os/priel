@@ -58,6 +58,9 @@ If the app keeps the sheet open (`can-close` is FALSE), the choice is dropped.
 | in a line | six letters at 360 px |
 | height | that of the keys, up to the sheet's limit, then it scrolls |
 
+A swipe on the content scrolls it, and at its top a swipe down closes the sheet, as in the pane
+([adaptive-pane.md](adaptive-pane.md), "Geometry").
+
 ## Focus and keys
 
 | | |
