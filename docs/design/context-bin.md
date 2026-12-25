@@ -321,6 +321,24 @@ nothing and adds only the host shortcut.
 | Tap | activates the row as stock. The inner bin denies a primary press | *Measured*, audit line 3 |
 | With the menu open | the popover holds a grab. A press outside closes it and does nothing else. Escape closes it. Back closes it, see decision 7 | `gtkpopover.c:1247`, `:933` |
 
+## As a sheet
+
+Added 2026-12-25 for #51: with `sheet` on, a finger gets the menu as a [menu sheet](menu-sheet.md). Off by
+default, and then nothing in this section applies.
+
+| Decision | Value | Reason |
+|---|---|---|
+| What opens the sheet | a long press, and a tap on a button in the row whose action is `menu.popup` | Both are a finger's |
+| What opens the popover all the same | a secondary press, the Menu key, Shift+F10, `menu.popup` by a mouse or a key | A pointer has the menu where it is, and the keyboard needs no large rows |
+| When the app turns it on | in a narrow window, by a breakpoint or a binding | The bin does not know what is narrow for the app |
+| `setup-menu`, the haptic, `.has-open-popup`, no claim without a menu | as with the popover. The class stays until the sheet is closed | The row behind the sheet shows whose menu it is |
+| Title | `sheet-title`, best the name of what the row shows; without one the sheet's own, "Menu" | The sheet is not beside the row |
+| Actions | `win` and `app`, and each group given with `add_action_group ()`, which also does what `gtk_widget_insert_action_group ()` does | The sheet cannot ask the widgets around the row ([menu-sheet.md](menu-sheet.md), "Where the actions come from"). One call for both forms leaves the app with no more to do |
+| The row leaves its window, or loses its menu, while the sheet is open | the sheet closes | As the popover does. In the next idle: the window may be coming apart just then |
+| How it gets the touch before the inner bin | a second long press, touch only, on the content, one level below | GTK's bin opens its popover for every long press and cannot be asked not to. The deeper gesture is first, and its claim cancels the other. `menu.popup` is taken in the same place, by a group on the content |
+
+`tests/context-bin-sheet.c` holds each row with injected input.
+
 ## Motion
 
 The bin has no motion of its own. The table lists what changes and who drives it, so that P18
@@ -377,7 +395,10 @@ its `<child>` is the `child` property. No version macro is added.
 | property **child** | `GtkWidget`, nullable | none | the row's content. It becomes the inner bin's child |
 | property **menu-model** | `GMenuModel`, nullable | none | the menu. NULL, or a model without items, means no menu: nothing opens and nothing is claimed |
 | signal **setup-menu** | no parameter, no return value, `G_SIGNAL_RUN_LAST` | | emitted before every opening, from every input, while the menu is not yet visible. The handler brings the menu up to date for this row: it sets the state of the actions, or sets another `menu-model`. Not emitted while the bin has no menu |
-| method **popup** | | | opens the menu at the bottom start corner, as the keyboard does. Does nothing without a menu |
+| property **sheet** | gboolean | FALSE | whether a finger gets the menu as a sheet, see "As a sheet" |
+| property **sheet-title** | string, nullable | none | the title of the sheet |
+| method **add_action_group** | prefix, `GActionGroup` | | gives the row a group of actions that both forms find |
+| method **popup** | | | opens the menu at the bottom start corner, as the keyboard does; as a sheet with `sheet` on, if the last press in the row was a finger's. Does nothing without a menu |
 | method **popdown** | | | closes the menu. Does nothing when it is closed |
 
 ```c
@@ -389,6 +410,11 @@ PRIEL_API GtkWidget  *priel_context_bin_get_child      (PrielContextBin *self);
 PRIEL_API void        priel_context_bin_set_child      (PrielContextBin *self, GtkWidget *child);
 PRIEL_API GMenuModel *priel_context_bin_get_menu_model (PrielContextBin *self);
 PRIEL_API void        priel_context_bin_set_menu_model (PrielContextBin *self, GMenuModel *menu_model);
+PRIEL_API gboolean    priel_context_bin_get_sheet      (PrielContextBin *self);
+PRIEL_API void        priel_context_bin_set_sheet      (PrielContextBin *self, gboolean sheet);
+PRIEL_API const char *priel_context_bin_get_sheet_title (PrielContextBin *self);
+PRIEL_API void        priel_context_bin_set_sheet_title (PrielContextBin *self, const char *title);
+PRIEL_API void        priel_context_bin_add_action_group (PrielContextBin *self, const char *prefix, GActionGroup *group);
 PRIEL_API void        priel_context_bin_popup          (PrielContextBin *self);
 PRIEL_API void        priel_context_bin_popdown        (PrielContextBin *self);
 ```
@@ -410,7 +436,8 @@ Notes for the cases a table row cannot hold:
   its own actions.
 - **`menu.popup`.** The action is the inner bin's and reaches as far as the child. The bin
   installs none of its own, and it never disables GTK's: a disabled widget action would still end
-  the lookup for an action of the same name further up (`gtkactionmuxer.c:848`).
+  the lookup for an action of the same name further up (`gtkactionmuxer.c:848`). With `sheet` on, the content
+  has a group `menu` with this one action, which comes before GTK's.
 - **Actions.** The menu's items are activated from the popover, which is the inner bin's child.
   `app.` and `win.` actions are found, and so is any group on the bin, the row or the list.
 - **Many rows.** A bin with a menu holds a built `GtkPopoverMenu`, as a `GtkPopoverBin` with a
@@ -542,6 +569,11 @@ until the device review.
     every row would need the breakpoint's setter. An app whose menu is too long for a popover
     presents a `PrielMenuSheet` itself, as Files does. To be opened again when an app has a row
     menu that does not fit.
+    **Opened again 2026-12-25 (#51):** four apps want the sheet, each for a menu by long press. It is
+    now a choice of the app, `sheet`, and the default stays the popover. Two of the three reasons were
+    about cost and are gone: the app hands over a group once and in place of GTK's call, and a list
+    binds one property. The first one holds, the menu is no longer beside its row; the title and the
+    tint of the row stand in for that. For the device review: the sheet, or the popover?
 
 For the device review, on decision 3: a finger at the press point covers the menu's first item
 until it lifts. libadwaita accepts that for its tabs and its sidebar. If it reads badly on the

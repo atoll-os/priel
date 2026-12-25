@@ -4,6 +4,7 @@
  */
 
 #include "demo-message-list.h"
+#include "demo-context-sheet.h"
 #include "demo-swipe-registry.h"
 
 #include <adwaita.h>
@@ -199,6 +200,7 @@ setup_menu_cb (PrielContextBin *bin)
     return;
   menu = build_menu (demo_message_get_unread (message));
   priel_context_bin_set_menu_model (bin, G_MENU_MODEL (menu));
+  priel_context_bin_set_sheet_title (bin, demo_message_get_subject (message));
 }
 
 static void
@@ -286,7 +288,12 @@ setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
   }
 
   g_action_map_add_action_entries (G_ACTION_MAP (group), entries, G_N_ELEMENTS (entries), outer);
-  gtk_widget_insert_action_group (outer, "msg", G_ACTION_GROUP (group));
+  if (PRIEL_IS_CONTEXT_BIN (outer)) {
+    priel_context_bin_add_action_group (PRIEL_CONTEXT_BIN (outer), "msg", G_ACTION_GROUP (group));
+    demo_context_sheet_follow_window (PRIEL_CONTEXT_BIN (outer));
+  } else {
+    gtk_widget_insert_action_group (outer, "msg", G_ACTION_GROUP (group));
+  }
 
   gtk_list_item_set_child (item, outer);
   gtk_list_item_set_activatable (item, TRUE);
