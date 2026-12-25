@@ -7,12 +7,19 @@
 
 #include <math.h>
 
+#include "priel-refresh-view.h"
+#include "priel-scroll-view-private.h"
+
 /* AdwDialog measures the height once, when it gets its child, and keeps it. With `follows-content-size`
  * it asks its child every time, but for the width too, and `content-width` no longer counts. So the
  * child is a bin that would like to have that width.
  *
  * A dialog also takes a new height at once. So the bin does not tell it: it goes on asking for the
- * height it has and lets that glide to the new one. */
+ * height it has and lets that glide to the new one.
+ *
+ * A scrolled window takes every touch that moves up or down, also one that has nothing to scroll. So
+ * where the content scrolls, no swipe on it would close the sheet. The bin sees the touch first, and
+ * at the top of the content it has the scrolled window leave a swipe down alone. */
 
 /* AdwNavigationView's spring (docs/design/adwaita-vocabulary.md, "Springs"), so that the height and a page
  * that slides in arrive together. */
@@ -40,6 +47,9 @@ struct _PrielDialogSize
   gboolean      changing;
   AdwAnimation *animation;
   guint         start_id;
+
+  GPtrArray *scrollers; /* what is at its top under the finger and would take the swipe */
+  GPtrArray *quiet;     /* the GtkScrolledWindows whose gestures are off until the touch is over */
 };
 
 G_DEFINE_FINAL_TYPE (PrielDialogSize, priel_dialog_size, GTK_TYPE_WIDGET)
@@ -121,6 +131,95 @@ forget (PrielDialogSize *self)
   self->changing = FALSE;
   self->width = -1;
 }
+
+/* ---- a swipe down at the top of the content ---- */
+
+static gboolean
+in_sheet (PrielDialogSize *self)
+{
+  GtkWidget *dialog = gtk_widget_get_ancestor (GTK_WIDGET (self), ADW_TYPE_DIALOG);
+  GtkWidget *sheet = gtk_widget_get_ancestor (GTK_WIDGET (self), ADW_TYPE_BOTTOM_SHEET);
+
+  /* A floating dialog may stand in a sheet of the app's. */
+  return dialog && sheet && gtk_widget_is_ancestor (sheet, dialog);
+}
+
+/* TRUE unless there is a pixel or more above to scroll to. */
+static gboolean
+at_top (GtkAdjustment *adjustment)
+{
+  return !adjustment || gtk_adjustment_get_value (adjustment) < gtk_adjustment_get_lower (adjustment) + 1;
+}
+
+static void
+swipe_begin_cb (GtkGestureDrag  *gesture,
+                double           x,
+                double           y,
+                PrielDialogSize *self)
+{
+  gboolean ours = in_sheet (self);
+
+  g_ptr_array_set_size (self->scrollers, 0);
+  for (GtkWidget *w = ours ? gtk_widget_pick (GTK_WIDGET (self), x, y, GTK_PICK_DEFAULT) : NULL;
+       ours && w && w != GTK_WIDGET (self); w = gtk_widget_get_parent (w)) {
+    if (PRIEL_IS_SCROLL_VIEW (w)) {
+      ours = at_top (priel_scroll_view_get_vadjustment (PRIEL_SCROLL_VIEW (w)));
+      g_ptr_array_add (self->scrollers, g_object_ref (w));
+    } else if (GTK_IS_SCROLLED_WINDOW (w) && gtk_scrolled_window_get_kinetic_scrolling (GTK_SCROLLED_WINDOW (w))) {
+      ours = at_top (gtk_scrolled_window_get_vadjustment (GTK_SCROLLED_WINDOW (w)));
+      g_ptr_array_add (self->scrollers, g_object_ref (w));
+    } else if (PRIEL_IS_REFRESH_VIEW (w)) {
+      /* A pull down is its own. */
+      ours = FALSE;
+    }
+  }
+  if (!ours || self->scrollers->len == 0)
+    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
+}
+
+static void
+swipe_update_cb (GtkGestureDrag  *gesture,
+                 double           dx,
+                 double           dy,
+                 PrielDialogSize *self)
+{
+  int threshold = 0;
+
+  if (self->scrollers->len == 0)
+    return;
+  /* The scrolled window decides at the same distance, and after this. */
+  g_object_get (gtk_widget_get_settings (GTK_WIDGET (self)), "gtk-dnd-drag-threshold", &threshold, NULL);
+  if (MAX (fabs (dx), fabs (dy)) < threshold)
+    return;
+
+  if (dy > fabs (dx)) {
+    for (guint i = 0; i < self->scrollers->len; i++) {
+      GtkWidget *scroller = g_ptr_array_index (self->scrollers, i);
+
+      if (PRIEL_IS_SCROLL_VIEW (scroller)) {
+        priel_scroll_view_leave_drag (PRIEL_SCROLL_VIEW (scroller));
+      } else {
+        gtk_scrolled_window_set_kinetic_scrolling (GTK_SCROLLED_WINDOW (scroller), FALSE);
+        g_ptr_array_add (self->quiet, g_object_ref (scroller));
+      }
+    }
+  } else {
+    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_DENIED);
+  }
+  g_ptr_array_set_size (self->scrollers, 0);
+}
+
+/* Also when the sheet takes the touch. A gesture that is on again does not join a touch under way. */
+static void
+swipe_over (PrielDialogSize *self)
+{
+  for (guint i = 0; i < self->quiet->len; i++)
+    gtk_scrolled_window_set_kinetic_scrolling (g_ptr_array_index (self->quiet, i), TRUE);
+  g_ptr_array_set_size (self->quiet, 0);
+  g_ptr_array_set_size (self->scrollers, 0);
+}
+
+/* ---- GtkWidget ---- */
 
 static GtkSizeRequestMode
 priel_dialog_size_get_request_mode (GtkWidget *widget G_GNUC_UNUSED)
@@ -205,9 +304,20 @@ priel_dialog_size_dispose (GObject *object)
 
   if (self->animation)
     forget (self);
+  swipe_over (self);
   g_clear_object (&self->animation);
   g_clear_pointer (&self->child, gtk_widget_unparent);
   G_OBJECT_CLASS (priel_dialog_size_parent_class)->dispose (object);
+}
+
+static void
+priel_dialog_size_finalize (GObject *object)
+{
+  PrielDialogSize *self = PRIEL_DIALOG_SIZE (object);
+
+  g_ptr_array_unref (self->scrollers);
+  g_ptr_array_unref (self->quiet);
+  G_OBJECT_CLASS (priel_dialog_size_parent_class)->finalize (object);
 }
 
 static void
@@ -217,6 +327,7 @@ priel_dialog_size_class_init (PrielDialogSizeClass *klass)
   GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (klass);
 
   object_class->dispose = priel_dialog_size_dispose;
+  object_class->finalize = priel_dialog_size_finalize;
   widget_class->get_request_mode = priel_dialog_size_get_request_mode;
   widget_class->measure = priel_dialog_size_measure;
   widget_class->size_allocate = priel_dialog_size_size_allocate;
@@ -227,6 +338,7 @@ static void
 priel_dialog_size_init (PrielDialogSize *self)
 {
   AdwAnimationTarget *target = adw_callback_animation_target_new ((AdwAnimationTargetFunc) height_cb, self, NULL);
+  GtkGesture         *swipe = gtk_gesture_drag_new ();
 
   self->width = -1;
   self->animation = adw_spring_animation_new (GTK_WIDGET (self), 0, 1, adw_spring_params_new (DAMPING, MASS, STIFFNESS), target);
@@ -234,6 +346,16 @@ priel_dialog_size_init (PrielDialogSize *self)
   adw_spring_animation_set_epsilon (ADW_SPRING_ANIMATION (self->animation), EPSILON);
   g_signal_connect_swapped (self->animation, "done", G_CALLBACK (done_cb), self);
   gtk_widget_set_overflow (GTK_WIDGET (self), GTK_OVERFLOW_HIDDEN);
+
+  self->scrollers = g_ptr_array_new_with_free_func (g_object_unref);
+  self->quiet = g_ptr_array_new_with_free_func (g_object_unref);
+  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (swipe), TRUE);
+  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (swipe), GTK_PHASE_CAPTURE);
+  g_signal_connect (swipe, "drag-begin", G_CALLBACK (swipe_begin_cb), self);
+  g_signal_connect (swipe, "drag-update", G_CALLBACK (swipe_update_cb), self);
+  g_signal_connect_swapped (swipe, "end", G_CALLBACK (swipe_over), self);
+  g_signal_connect_swapped (swipe, "cancel", G_CALLBACK (swipe_over), self);
+  gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (swipe));
 }
 
 void

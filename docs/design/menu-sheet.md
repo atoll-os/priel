@@ -79,6 +79,9 @@ sheet later does not run it.
 | margins | 12 px at the sides and 24 px below, `AdwPreferencesPage`'s; 6 px above, since the header bar has its own padding |
 | height | that of the page that is shown, also when it changes, up to the sheet's limit, then it scrolls. It glides there while the page slides in, as in the pane ([adaptive-pane.md](adaptive-pane.md), "Geometry") |
 
+A swipe on the content scrolls it, and at its top a swipe down closes the sheet, as in the pane
+([adaptive-pane.md](adaptive-pane.md), "Geometry").
+
 ## Focus and keys
 
 | | |

@@ -1216,6 +1216,21 @@ test('section-sheet',
   is_parallel: false,
 )
 
+# What a swipe on the content of a sheet does: scroll it, or close the sheet.
+if have_inject
+  test('sheet-swipe',
+    executable('test-sheet-swipe',
+      'sheet-swipe.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+    ),
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
+endif
+
 # PrielMenuSheet and assistive technology.
 test('a11y menu-sheet',
   executable('test-a11y-menu-sheet',

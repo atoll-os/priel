@@ -118,10 +118,20 @@ Words, 2026-12-24, demo 0.0.7:
   "Geometry"). To be looked at again.
 - **Places:** „in Orte kann ich scrollen“. It scrolled because the demo gave its list a fixed 320 px, against
   the spec; a swipe down on the list therefore scrolled and did not close the sheet. The list now sets the
-  height, on the 6T all twelve places are in view, and the swipe closes. Whether that is what he
-  meant is to be asked.
+  height, and where all of it is in view the swipe closes.
 - **Clock:** „das setzen einer uhrzeit fühlt sich gut an“. Whether the number stays in view over the keyboard
   is still to be asked.
+
+Words, 2026-12-25, demo of `98fb6f3` (after 0.0.8):
+
+- **Places:** „Bei Orte war alles okay denke ich, wenn ich aber jetzt bis zum ende n orte scrolle, dann schließt das
+  die bottombar nicht mehr, beim scrollen sollte das natürlich wie aktuell nicht passieren“. On the 6T the
+  twelve places do not quite fit, so the list scrolls, and no swipe on it closed the sheet, not even at the
+  top. Fixed the same day: at the top a swipe down closes ([adaptive-pane.md](../design/adaptive-pane.md),
+  "Geometry"). To be looked at again.
+- **Menu sheet** and the letters in **Contacts:** not judged yet. The phone hung as he opened Contacts. That was
+  not the demo: a test of the hardware video encoder ran at the same time and blocked the storage, a known
+  fault of the phone's kernel (linux-fajita #26).
 
 ### 10. Side by side
 

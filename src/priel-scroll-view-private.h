@@ -36,6 +36,9 @@ void priel_scroll_view_start_fling (PrielScrollView *self,
                                     GtkOrientation   orientation,
                                     double           velocity);
 
+/* Leaves the touch that is down to somebody else, unless it scrolls already. */
+void priel_scroll_view_leave_drag (PrielScrollView *self);
+
 /* Ends whatever moves the content (a fling, a settle, a scroll to a position) where it stands. */
 void priel_scroll_view_stop (PrielScrollView *self);
 /* Scrolls to VALUE on the spring of a page push: it follows the adjustment's own clamping, stops
