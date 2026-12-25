@@ -1231,6 +1231,21 @@ if have_inject
   )
 endif
 
+# A swipe on a row of a PrielSwipeBin is never a tap, also towards a side without an action.
+if have_inject
+  test('swipe-bin tap',
+    executable('test-swipe-bin-tap',
+      'swipe-bin-tap.c',
+      dependencies: test_deps,
+      include_directories: test_inc,
+      c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+    ),
+    suite: 'display',
+    timeout: 300,
+    is_parallel: false,
+  )
+endif
+
 # PrielMenuSheet and assistive technology.
 test('a11y menu-sheet',
   executable('test-a11y-menu-sheet',

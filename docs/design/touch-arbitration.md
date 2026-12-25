@@ -31,7 +31,8 @@ Three things can make a gesture the first one. They arrive in this order.
 3. **Time.** A finger that has stayed inside the drag threshold for the long-press time belongs to
    the long-press family.
 
-A touch that nobody claimed is a tap when it lifts.
+A touch that nobody claimed is a tap when it lifts, except a sideways one on a row with a swipe bin, which
+is nothing (#49, [swipe-bin.md](swipe-bin.md), "The gesture").
 
 **Kind ranks, depth only breaks ties.** The family a gesture belongs to sets when it is asked.
 Inside a family, GTK's own delivery order decides. The scrolling family listens in the capture
