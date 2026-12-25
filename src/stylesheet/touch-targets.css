@@ -1,0 +1,91 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Pascal Garber
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+/* docs/design/touch-targets.md. The border is part of the button for a finger and not for the eye. */
+.priel-touch headerbar box.start > button,
+.priel-touch headerbar box.end > button,
+.priel-touch headerbar box.start > widget > button,
+.priel-touch headerbar box.end > widget > button,
+.priel-touch headerbar box.start > menubutton > button,
+.priel-touch headerbar box.end > menubutton > button,
+.priel-touch headerbar windowcontrols > button {
+  margin: -5px -3px;
+  border: 5px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+  outline-offset: -1px;
+}
+
+/* A menu button can be filled itself, so its button must not make it wider. */
+.priel-touch headerbar box.start > menubutton,
+.priel-touch headerbar box.end > menubutton { margin: 0 2px; }
+.priel-touch headerbar box.start > menubutton > button,
+.priel-touch headerbar box.end > menubutton > button { margin: -5px; }
+
+.priel-touch headerbar box.start > button.circular,
+.priel-touch headerbar box.end > button.circular,
+.priel-touch headerbar box.start > menubutton.circular > button,
+.priel-touch headerbar box.end > menubutton.circular > button { border-radius: 9999px; }
+
+.priel-touch headerbar box.start > button:focus:focus-visible,
+.priel-touch headerbar box.end > button:focus:focus-visible,
+.priel-touch headerbar box.start > widget > button:focus:focus-visible,
+.priel-touch headerbar box.end > widget > button:focus:focus-visible,
+.priel-touch headerbar box.start > menubutton > button:focus:focus-visible,
+.priel-touch headerbar box.end > menubutton > button:focus:focus-visible,
+.priel-touch headerbar windowcontrols > button:focus:focus-visible { outline-offset: -7px; }
+
+/* The ring of a filled button is outside of it. */
+.priel-touch headerbar box.start > button.suggested-action:focus:focus-visible,
+.priel-touch headerbar box.end > button.suggested-action:focus:focus-visible,
+.priel-touch headerbar box.start > button.opaque:focus:focus-visible,
+.priel-touch headerbar box.end > button.opaque:focus:focus-visible,
+.priel-touch headerbar box.start > menubutton.suggested-action > button:focus:focus-visible,
+.priel-touch headerbar box.end > menubutton.suggested-action > button:focus:focus-visible,
+.priel-touch headerbar box.start > menubutton.opaque > button:focus:focus-visible,
+.priel-touch headerbar box.end > menubutton.opaque > button:focus:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Joined buttons: the border is on the free sides. The radius belongs to two borders of one width,
+ * because GTK takes the wrong one of the two off it. */
+.priel-touch headerbar .linked:not(.vertical),
+.priel-touch headerbar splitbutton { margin: 0 2px; }
+
+.priel-touch headerbar .linked:not(.vertical) > button,
+.priel-touch headerbar splitbutton > button,
+.priel-touch headerbar splitbutton > menubutton > button {
+  margin-top: -5px;
+  margin-bottom: -5px;
+  border: 0 solid transparent;
+  border-top-width: 5px;
+  border-bottom-width: 5px;
+  background-clip: padding-box;
+  outline-offset: -1px;
+}
+
+.priel-touch headerbar .linked:not(.vertical) > button:dir(ltr):first-child,
+.priel-touch headerbar .linked:not(.vertical) > button:dir(rtl):last-child,
+.priel-touch headerbar splitbutton > button:dir(ltr),
+.priel-touch headerbar splitbutton > menubutton > button:dir(rtl) {
+  margin-left: -5px;
+  border-left-width: 5px;
+  border-top-left-radius: 14px;
+  border-bottom-left-radius: 14px;
+}
+
+.priel-touch headerbar .linked:not(.vertical) > button:dir(ltr):last-child,
+.priel-touch headerbar .linked:not(.vertical) > button:dir(rtl):first-child,
+.priel-touch headerbar splitbutton > button:dir(rtl),
+.priel-touch headerbar splitbutton > menubutton > button:dir(ltr) {
+  margin-right: -5px;
+  border-right-width: 5px;
+  border-top-right-radius: 14px;
+  border-bottom-right-radius: 14px;
+}
+
+.priel-touch headerbar .linked:not(.vertical) > button:focus:focus-visible,
+.priel-touch headerbar splitbutton > button:focus:focus-visible,
+.priel-touch headerbar splitbutton > menubutton > button:focus:focus-visible { outline-offset: -7px; }

@@ -56,8 +56,11 @@ priel_stylesheet_add (GdkDisplay *display,
   }
   if (g_hash_table_contains (sheets, name))
     return;
-  /* Every sheet may read the named additions to Adwaita's vocabulary. */
-  if (!g_str_equal (name, "tokens"))
+  /* Every sheet may read the named additions to Adwaita's vocabulary, and the classes for widgets that
+   * are not Priel's come along with the first one. */
+  if (g_str_equal (name, "tokens"))
+    priel_stylesheet_add (display, "touch-targets");
+  else if (!g_str_equal (name, "touch-targets"))
     priel_stylesheet_add (display, "tokens");
 
   path = g_strdup_printf ("/eu/jumplink/priel/stylesheet/%s.css", name);

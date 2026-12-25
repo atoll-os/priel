@@ -1257,3 +1257,22 @@ test('a11y menu-sheet',
   timeout: 300,
   is_parallel: false,
 )
+
+# `.priel-touch`: the buttons of a header bar have 44 px for a finger and look like the stock ones.
+touch_targets = executable('test-touch-targets',
+  'touch-targets.c',
+  dependencies: test_deps,
+  include_directories: test_inc,
+)
+foreach name, env : {
+  'ltr': {},
+  'rtl': { 'TOUCH_TARGETS_RTL': '1' },
+  'ltr high contrast': { 'ADW_DEBUG_HIGH_CONTRAST': '1' },
+  'rtl high contrast': { 'ADW_DEBUG_HIGH_CONTRAST': '1', 'TOUCH_TARGETS_RTL': '1' },
+}
+  test('touch-targets ' + name, touch_targets,
+    env: env,
+    suite: 'display',
+    is_parallel: false,
+  )
+endforeach
