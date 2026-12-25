@@ -977,6 +977,19 @@ Read 2026-12-24, GTK `d706775788`. No value was added.
 - `closed` comes at the end of hiding, however it was hidden (`:1197-1204`).
 - 8 px of padding in `popover > contents` (`widgets/_popovers.scss`).
 
+## Touch targets (read for #50)
+
+Read 2026-12-25, libadwaita `42f647ff`, GTK `d706775788`.
+
+- A button is 24 px and 5 px of padding, 34 px, radius 9 px (`widgets/_buttons.scss`), and a header bar
+  has 6 px of padding above it and 6 px between two (`widgets/_header-bar.scss`). No widget has a
+  target larger than what it shows, and the HIG names no size (`guidelines/pointer-touch.rst`).
+- The focus ring is an outline of 2 px at -2 px, and at 1 px around `.suggested-action` and `.opaque`
+  (`_drawing.scss`, `focus-ring`).
+- GTK picks a widget by its border box with its rounded corners.
+- A `GtkMenuButton` with `.suggested-action` or `.opaque` is filled itself; its button is transparent.
+- Corners inside a border: see "A bug in GTK that shapes this" in [touch-targets.md](touch-targets.md).
+
 ## Additions (Priel's own values)
 
 Adwaita has no answer for some phone motion and feedback. Since 2026-11-30 Priel may add a value
@@ -990,6 +1003,7 @@ upstream-candidates log. Never a palette colour, a new font or a new radius fami
 | Fling curve, friction 0.015, velocity estimate, press delay 150 ms and flash 64 ms | scroll preset | Adwaita scrolls with GTK's kinetic scrolling, which does not stick under the finger | Android, see "Scrolling (read for P32)"; the press delay is iOS's content-touch delay, since Android's 100 ms tap timeout lit rows on the 6T (a finger rests ~130 ms before it moves) |
 | End-of-list spring: damping ratio 0.98, stiffness 608, mass 1 | `edge_spring_ratio`, `edge_spring_stiffness` | the navigation spring (1, 1, 1000) snaps back too hard for a list end | libspongy, Android's natural frequency 24.657 (P78) |
 | Back-swipe strip 32 px | `edge_strip_px` | a row swipe and the back swipe need a boundary | Android and iOS, decision 0001 rule 2 |
+| Touch target 44 px in a header bar | `.priel-touch`, `touch-targets.css` | Adwaita's buttons are 34 px for the eye and for the finger | iOS, 44 pt (#50) |
 | Tile press scale 0.96 | `--priel-press-scale`, rule `.priel-tile:active` | a picture tile has no background to tint and no Adwaita press, so a thumb gets no sign the tile took the touch; dropped under reduced motion | iOS and Android press feedback, behaviour only (P82) |
 | Tile press dim 0.85 | `--priel-press-dim` | the dim of a tile, where a card takes an 8 % overlay (stock `.card.activatable:active`, kept as is) | as above |
 | Press transition 100 ms | `--priel-press-duration` | half of Adwaita's 200 ms state change, so the tile is back before the viewer it opens has moved | as above |

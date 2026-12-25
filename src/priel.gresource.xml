@@ -14,6 +14,7 @@
     <file>stylesheet/swipe-bin.css</file>
     <file>stylesheet/time-picker.css</file>
     <file>stylesheet/tokens.css</file>
+    <file>stylesheet/touch-targets.css</file>
     <file>stylesheet/view-pager.css</file>
   </gresource>
 </gresources>
