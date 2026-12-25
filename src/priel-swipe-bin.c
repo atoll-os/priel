@@ -188,6 +188,13 @@ typedef enum {
   N_SIDES,
 } Side;
 
+/* Which way the finger that is down went. */
+typedef enum {
+  WAY_OPEN,
+  WAY_SIDEWAYS,
+  WAY_OTHER,
+} Way;
+
 struct _PrielSwipeBin
 {
   GtkWidget parent_instance;
@@ -207,6 +214,8 @@ struct _PrielSwipeBin
   GVariant *commit_target;
 
   GtkGesture         *probe_drag;
+  GtkGesture         *guard;
+  Way                 way;
   GtkEventController *probe_scroll;
   EbbSwipeTracker    *tracker;
   EbbPreset           preset;
@@ -942,6 +951,36 @@ probe_drag_begin_cb (GtkGestureDrag *gesture G_GNUC_UNUSED,
 }
 
 static void
+guard_begin_cb (PrielSwipeBin *self)
+{
+  self->way = WAY_OPEN;
+}
+
+/* Decided once, by the tracker's own rule. */
+static void
+guard_update_cb (GtkGestureDrag *gesture G_GNUC_UNUSED,
+                 double                  dx,
+                 double                  dy,
+                 PrielSwipeBin          *self)
+{
+  if (self->way == WAY_OPEN && hypot (dx, dy) >= self->preset.drag_threshold)
+    self->way = fabs (dx) >= fabs (dy) ? WAY_SIDEWAYS : WAY_OTHER;
+}
+
+/* A swipe is not a tap. If the finger lifts and nobody wanted its swipe, the click of the row or of a
+ * button in it still waits for the release, and a claim cancels it. A pager or a navigation view that
+ * wanted the touch has claimed it by now, and this gesture was cancelled. */
+static void
+guard_end_cb (GtkGestureDrag *gesture,
+              double dx       G_GNUC_UNUSED,
+              double dy       G_GNUC_UNUSED,
+              PrielSwipeBin  *self)
+{
+  if (self->way == WAY_SIDEWAYS)
+    gtk_gesture_set_state (GTK_GESTURE (gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+}
+
+static void
 probe_scroll_begin_cb (GtkEventControllerScroll *scroll G_GNUC_UNUSED,
                        PrielSwipeBin                   *self)
 {
@@ -1125,6 +1164,16 @@ priel_swipe_bin_init (PrielSwipeBin *self)
   gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (self->probe_drag), GTK_PHASE_CAPTURE);
   g_signal_connect (self->probe_drag, "drag-begin", G_CALLBACK (probe_drag_begin_cb), self);
   gtk_widget_add_controller (GTK_WIDGET (self), GTK_EVENT_CONTROLLER (self->probe_drag));
+
+  /* On the content and not on the bin: a claim cancels the gestures of every other widget, but one of the
+   * same widget would not hear that the touch is over, and the tracker would stay stuck in it. */
+  self->guard = gtk_gesture_drag_new ();
+  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (self->guard), TRUE);
+  gtk_event_controller_set_propagation_phase (GTK_EVENT_CONTROLLER (self->guard), GTK_PHASE_CAPTURE);
+  g_signal_connect_swapped (self->guard, "drag-begin", G_CALLBACK (guard_begin_cb), self);
+  g_signal_connect (self->guard, "drag-update", G_CALLBACK (guard_update_cb), self);
+  g_signal_connect (self->guard, "drag-end", G_CALLBACK (guard_end_cb), self);
+  gtk_widget_add_controller (self->content, GTK_EVENT_CONTROLLER (self->guard));
 
   self->probe_scroll = gtk_event_controller_scroll_new (GTK_EVENT_CONTROLLER_SCROLL_BOTH_AXES);
   gtk_event_controller_set_propagation_phase (self->probe_scroll, GTK_PHASE_CAPTURE);
@@ -1497,6 +1546,7 @@ priel_swipe_bin_set_allow_mouse_drag (PrielSwipeBin *self,
   ebb_swipe_tracker_set_mouse_enabled (self->tracker, allow_mouse_drag);
   /* The probe prepares the directions before the tracker's gesture: it follows the tracker. */
   gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (self->probe_drag), !allow_mouse_drag);
+  gtk_gesture_single_set_touch_only (GTK_GESTURE_SINGLE (self->guard), !allow_mouse_drag);
   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_ALLOW_MOUSE_DRAG]);
 }
 
