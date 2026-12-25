@@ -17,6 +17,7 @@ demo_priel_dep = libpriel_internal_dep
 demo_common = static_library('demo-common',
   'demo-message.c',
   'demo-message-list.c',
+  'demo-context-sheet.c',
   'data/demo-data.c',
   c_args: demo_c_args,
   dependencies: [ gtk_dep, adw_dep, demo_priel_dep ],

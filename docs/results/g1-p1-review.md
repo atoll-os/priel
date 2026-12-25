@@ -110,6 +110,8 @@ Words:
 - **Menu sheet:** open the menu, go into the submenu and back. Does the change of height feel calm?
 - **Decides the handle:** a sheet has none to pull. Did you find out by yourself that it can be swiped
   away?
+- **Contacts,** press and hold a contact: the menu is now a sheet at the bottom, with the name as its title.
+  **Decides #51:** better than the small menu at the finger, or not?
 - **Header bars:** the buttons take a finger up to the edge of the bar, and look as before
   ([touch-targets.md](../design/touch-targets.md)). Is it easier to hit them? Is the room between two of them right?
 

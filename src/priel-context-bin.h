@@ -30,6 +30,18 @@ PRIEL_API GMenuModel *priel_context_bin_get_menu_model (PrielContextBin *self);
 PRIEL_API void        priel_context_bin_set_menu_model (PrielContextBin *self,
                                                         GMenuModel      *menu_model);
 
+PRIEL_API gboolean priel_context_bin_get_sheet (PrielContextBin *self);
+PRIEL_API void     priel_context_bin_set_sheet (PrielContextBin *self,
+                                                gboolean         sheet);
+
+PRIEL_API const char *priel_context_bin_get_sheet_title (PrielContextBin *self);
+PRIEL_API void        priel_context_bin_set_sheet_title (PrielContextBin *self,
+                                                         const char      *title);
+
+PRIEL_API void priel_context_bin_add_action_group (PrielContextBin *self,
+                                                   const char      *prefix,
+                                                   GActionGroup    *group);
+
 PRIEL_API void priel_context_bin_popup (PrielContextBin *self);
 PRIEL_API void priel_context_bin_popdown (PrielContextBin *self);
 

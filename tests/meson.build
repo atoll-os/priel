@@ -1276,3 +1276,21 @@ foreach name, env : {
     is_parallel: false,
   )
 endforeach
+
+# PrielContextBin:sheet. One meson test per case, as "context bin" above.
+if have_inject
+  context_bin_sheet = executable('test-context-bin-sheet',
+    'context-bin-sheet.c',
+    dependencies: test_deps,
+    include_directories: test_inc,
+    c_args: [ '-DINJECT_PROGRAM="' + meson.project_source_root() / 'bench' / 'inject' + '"' ],
+  )
+  foreach path : [ 'long-press', 'button-by-finger', 'button-by-mouse', 'secondary-click', 'menu-key', 'off',
+                   'row-removed', 'menu-gone', 'empty-at-setup', 'window-goes' ]
+    test('context-bin sheet: ' + path, context_bin_sheet,
+      args: [ '-p', '/context-bin-sheet/' + path ],
+      suite: 'display',
+      is_parallel: false,
+    )
+  endforeach
+endif

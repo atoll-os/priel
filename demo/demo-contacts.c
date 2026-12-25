@@ -9,6 +9,7 @@
 #include <priel.h>
 
 #include "demo-contact.h"
+#include "demo-context-sheet.h"
 #include "demo-index-strip.h"
 #include "demo-large-title.h"
 #include "demo-swipe-registry.h"
@@ -562,6 +563,7 @@ setup_menu_cb (PrielContextBin *bin)
     return;
   menu = build_menu (row_kind (GTK_WIDGET (bin)), demo_contact_get_favourite (contact));
   priel_context_bin_set_menu_model (bin, G_MENU_MODEL (menu));
+  priel_context_bin_set_sheet_title (bin, demo_contact_get_name (contact));
 }
 
 /* The widgets of a row, by what they show. Only the rows of "All" have the swipe and the menu:
@@ -666,7 +668,8 @@ setup_cb (GtkSignalListItemFactory *factory G_GNUC_UNUSED,
     g_signal_connect (outer, "setup-menu", G_CALLBACK (setup_menu_cb), NULL);
     g_object_set_data (G_OBJECT (outer), "kind", GINT_TO_POINTER (config->kind));
     g_action_map_add_action_entries (G_ACTION_MAP (group), entries, G_N_ELEMENTS (entries), outer);
-    gtk_widget_insert_action_group (outer, "row", G_ACTION_GROUP (group));
+    priel_context_bin_add_action_group (PRIEL_CONTEXT_BIN (outer), "row", G_ACTION_GROUP (group));
+    demo_context_sheet_follow_window (PRIEL_CONTEXT_BIN (outer));
   } else {
     outer = content;
   }

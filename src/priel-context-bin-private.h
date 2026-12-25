@@ -7,6 +7,8 @@
 
 #include "priel-context-bin.h"
 
+#include <adwaita.h>
+
 G_BEGIN_DECLS
 
 /*
@@ -23,5 +25,7 @@ GtkWidget *priel_context_bin_get_host (PrielContextBin *self);
 gboolean priel_context_bin_get_last_touch (PrielContextBin *self);
 /* How often the long-press haptic fired. */
 guint priel_context_bin_get_haptic_count (PrielContextBin *self);
+/* The open sheet, or NULL. */
+AdwDialog *priel_context_bin_get_sheet_dialog (PrielContextBin *self);
 
 G_END_DECLS
