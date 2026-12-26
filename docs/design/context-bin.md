@@ -573,7 +573,8 @@ until the device review.
     now a choice of the app, `sheet`, and the default stays the popover. Two of the three reasons were
     about cost and are gone: the app hands over a group once and in place of GTK's call, and a list
     binds one property. The first one holds, the menu is no longer beside its row; the title and the
-    tint of the row stand in for that. For the device review: the sheet, or the popover?
+    tint of the row stand in for that.
+    **Device review, 2026-12-26 (Pascal):** undecided between the two, both good and useful. So both stay.
 
 For the device review, on decision 3: a finger at the press point covers the menu's first item
 until it lifts. libadwaita accepts that for its tabs and its sidebar. If it reads badly on the

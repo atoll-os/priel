@@ -74,6 +74,6 @@ comes out as 4 by 14 px. So a round corner here always has the same border on bo
 1. The class has Priel's prefix, as `.priel-tile` has: it is not one of Adwaita's.
 2. The app says when, not the library. The apps know their breakpoint, and a class that watched the
    window itself would need a widget.
-3. 44 px and room between the buttons, not 40 px with everything in its place. For the device review.
+3. 44 px and room between the buttons, not 40 px with everything in its place. Accepted on the 6T on 2026-12-26.
 
-Signed off: 2026-12-25 (orchestrating session, by delegation per 0008; provisional until the device review)
+Signed off: 2026-12-25 (orchestrating session, by delegation per 0008; on the device 2026-12-26)
