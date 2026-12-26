@@ -137,6 +137,13 @@ Words, 2026-12-25, demo of `98fb6f3` (after 0.0.8):
   not the demo: a test of the hardware video encoder ran at the same time and blocked the storage, a known
   fault of the phone's kernel (linux-fajita #26).
 
+Words, 2026-12-26, demo 0.0.9, asked about the menu of a long press, the letters in Contacts, Places, "Teilen" in the
+menu sheet, the buttons of a header bar and the number over the keyboard in the clock:
+
+- „Fühlt sich alles gut an, ob bei 1. das Blatt besser ist als das Menü am Finger da bin ich unentschlossen, ich kann
+  mir beides gut und nützlich vorstellen“. So the sheet for a long press stays a choice of the app, and the popover
+  the default ([context-bin.md](../design/context-bin.md), decision 16). The rest is accepted as it is.
+
 ### 10. Side by side
 
 Open the system's Dialer, Contacts, Files and Software and do the same gesture there. Anything that
