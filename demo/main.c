@@ -143,6 +143,8 @@ about_cb (GSimpleAction *action G_GNUC_UNUSED,
   GtkApplication *app = GTK_APPLICATION (data);
   AdwDialog      *dialog = adw_about_dialog_new_from_appdata ("/eu/jumplink/PrielDemo/eu.jumplink.PrielDemo.metainfo.xml", NULL);
 
+  /* The metainfo does not hold every version. */
+  adw_about_dialog_set_version (ADW_ABOUT_DIALOG (dialog), PRIEL_VERSION_S);
   adw_about_dialog_set_application_icon (ADW_ABOUT_DIALOG (dialog), "eu.jumplink.PrielDemo");
   adw_about_dialog_set_license_type (ADW_ABOUT_DIALOG (dialog), GTK_LICENSE_MIT_X11);
   adw_dialog_present (dialog, GTK_WIDGET (gtk_application_get_active_window (app)));
