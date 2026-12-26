@@ -80,6 +80,7 @@
     <binary>priel-demo</binary>
   </provides>
   <releases>
+    <release version="0.0.9" date="2026-12-26"/>
     <release version="0.0.1" date="2026-11-25"/>
   </releases>
 </component>
